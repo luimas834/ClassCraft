@@ -1,6 +1,9 @@
 #!/bin/sh
 # Runs before the container's command.
-# Later iterations add the database migrations and the first-start setup here.
+# Brings the database structure up to date, then starts what was asked for.
 set -e
+
+echo "Applying database migrations…"
+alembic upgrade head
 
 exec "$@"
