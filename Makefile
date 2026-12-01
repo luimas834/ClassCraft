@@ -2,7 +2,7 @@
 # Each one is a single docker compose line, so it also works by hand.
 # More commands (migrations, the worker, seed data) arrive with later iterations.
 
-.PHONY: up down logs psql shell lint test test-backend test-frontend
+.PHONY: up down logs psql shell migrate migration lint test test-backend test-solver test-frontend
 
 # Start the database, the backend and the frontend in the background.
 up:
@@ -24,6 +24,16 @@ psql:
 shell:
 	docker compose exec backend sh
 
+# Bring the database structure up to date. The backend also does this when it
+# starts; this is for when you changed a migration and do not want a restart.
+migrate:
+	docker compose run --rm backend alembic upgrade head
+
+# Write a new migration file from the difference between the models and the
+# database. Use it as: make migration name="add lessons"
+migration:
+	docker compose run --rm backend alembic revision --autogenerate -m "$(name)"
+
 # Read both languages for style mistakes and likely bugs, without running them.
 # --no-deps keeps the database out of it; linting does not need one.
 lint:
@@ -37,6 +47,10 @@ test: test-backend test-frontend
 # The backend tests talk to a real database, so this one starts the db first.
 test-backend:
 	docker compose run --rm backend pytest -m "not slow"
+
+# The solver tests only; they need no database.
+test-solver:
+	docker compose run --rm --no-deps backend pytest tests/solver
 
 test-frontend:
 	docker compose run --rm --no-deps frontend npm test

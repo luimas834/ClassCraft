@@ -16,8 +16,19 @@ from app.models import *  # noqa: F401, F403
 
 config = context.config
 
-# The address comes from the environment, never from alembic.ini.
-config.set_main_option("sqlalchemy.url", settings.database_url)
+
+def database_url() -> str:
+    """The address to migrate.
+
+    A caller may hand Alembic its own address — the tests do, to migrate the
+    separate test database. Otherwise it comes from the environment, never
+    from alembic.ini.
+    """
+    given = config.get_main_option("sqlalchemy.url", None)
+    return given or settings.database_url
+
+
+config.set_main_option("sqlalchemy.url", database_url())
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
@@ -28,7 +39,7 @@ target_metadata = Base.metadata
 def run_migrations_offline() -> None:
     """Print the SQL instead of running it (`alembic upgrade head --sql`)."""
     context.configure(
-        url=settings.database_url,
+        url=database_url(),
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
