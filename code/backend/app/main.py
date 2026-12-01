@@ -1,10 +1,11 @@
 """Creates the FastAPI application.
-Mounts every router under /api/v1; the error handlers arrive in a later iteration.
+Mounts every router under /api/v1 and installs the shared error handlers.
 """
 
 from fastapi import FastAPI
 
 from app.config import settings
+from app.errors import install_error_handlers
 from app.routers import health
 
 API_PREFIX = "/api/v1"
@@ -14,5 +15,7 @@ app = FastAPI(
     version=settings.app_version,
     description="The class routine generator for one department and one semester.",
 )
+
+install_error_handlers(app)
 
 app.include_router(health.router, prefix=API_PREFIX)
