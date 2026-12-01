@@ -151,14 +151,21 @@ def update_user(
 
 
 def _refuse_unsafe_deactivation(db: DbSession, account: User, committee: User) -> None:
-    """Stop the two ways deactivating an account locks everyone out."""
-    if account.id == committee.id:
-        raise errors.conflict("You cannot deactivate your own account.")
+    """Stop the two ways deactivating an account locks everyone out.
 
+    The order matters. Only a committee member reaches this code, and that
+    member is active, so switching off *somebody else* can never empty the
+    committee. The empty-committee case is therefore always a member
+    switching themselves off while being the last one — and that deserves the
+    clearer sentence, so it is checked first.
+    """
     if account.role == "committee" and count_active_committee(db, besides=account.id) == 0:
         raise errors.conflict(
             "At least one active committee account is required.", code="last_committee"
         )
+
+    if account.id == committee.id:
+        raise errors.conflict("You cannot deactivate your own account.")
 
 
 @router.post("/{user_id}/reset-password", response_model=TemporaryPassword)
