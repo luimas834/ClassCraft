@@ -6,7 +6,7 @@ from fastapi import FastAPI
 
 from app.config import settings
 from app.errors import install_error_handlers
-from app.routers import auth, health
+from app.routers import auth, health, users
 
 API_PREFIX = "/api/v1"
 
@@ -20,3 +20,4 @@ install_error_handlers(app)
 
 app.include_router(health.router, prefix=API_PREFIX)
 app.include_router(auth.router, prefix=API_PREFIX)
+app.include_router(users.router, prefix=API_PREFIX)

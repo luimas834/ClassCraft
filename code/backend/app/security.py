@@ -2,6 +2,7 @@
 Hashes passwords with argon2 and signs a short-lived token kept in a cookie.
 """
 
+import secrets
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -16,6 +17,13 @@ COOKIE_NAME = "cc_session"
 
 # Short passwords are the easiest ones to guess, so the rule is in one place.
 MINIMUM_PASSWORD_LENGTH = 10
+
+TEMPORARY_PASSWORD_LENGTH = 12
+
+# Letters and digits that cannot be mistaken for one another. A committee
+# member reads this password aloud or copies it from a dialog, so 0 and O,
+# and 1, l and I, are all left out.
+_SAFE_CHARACTERS = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 JWT_ALGORITHM = "HS256"
 
@@ -38,6 +46,15 @@ def password_matches(password_hash: str, password: str) -> bool:
         return _hasher.verify(password_hash, password)
     except Argon2Error:
         return False
+
+
+def temporary_password() -> str:
+    """A fresh password for a new account, shown to the committee once.
+
+    `secrets` is used rather than `random`: the latter is predictable, so a
+    guessed sequence could produce someone else's temporary password.
+    """
+    return "".join(secrets.choice(_SAFE_CHARACTERS) for _ in range(TEMPORARY_PASSWORD_LENGTH))
 
 
 def create_token(user_id: int, role: str) -> str:

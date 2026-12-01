@@ -57,8 +57,78 @@ class UserOut(BaseModel):
     must_change_password: bool
 
 
+class TeacherBrief(BaseModel):
+    """Just enough of a teacher to name them next to an account."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    name: str
+
+
 class UserRow(UserOut):
     """One line of the account list, with the facts the Users screen shows."""
 
     is_active: bool
     last_login_at: datetime | None
+    teacher: TeacherBrief | None = None
+
+
+def check_full_name(value: str) -> str:
+    """The shared name rule, so create and edit cannot drift apart."""
+    cleaned = value.strip()
+    if len(cleaned) < 2 or len(cleaned) > 100:
+        raise ValueError("Use 2 to 100 characters.")
+    return cleaned
+
+
+class UserCreate(BaseModel):
+    """The new-account form. The committee creates every account."""
+
+    email: EmailStr
+    full_name: str
+    role: str
+    teacher_id: int | None = None
+
+    @field_validator("full_name")
+    @classmethod
+    def name_is_usable(cls, value: str) -> str:
+        return check_full_name(value)
+
+    @field_validator("role")
+    @classmethod
+    def role_is_known(cls, value: str) -> str:
+        if value not in ("committee", "teacher"):
+            raise ValueError("Choose committee or teacher.")
+        return value
+
+
+class UserUpdate(BaseModel):
+    """The edit-account form. Every field may be left out.
+
+    The role and the teacher behind an account never change: a wrong role is
+    fixed by deactivating the account and creating the right one.
+    """
+
+    email: EmailStr | None = None
+    full_name: str | None = None
+    is_active: bool | None = None
+
+    @field_validator("full_name")
+    @classmethod
+    def name_is_usable(cls, value: str | None) -> str | None:
+        return None if value is None else check_full_name(value)
+
+
+class UserCreated(BaseModel):
+    """The answer to creating an account: the account and its one-time password."""
+
+    user: UserRow
+    temporary_password: str
+
+
+class TemporaryPassword(BaseModel):
+    """The answer to resetting a password."""
+
+    temporary_password: str
