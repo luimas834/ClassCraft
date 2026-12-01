@@ -132,3 +132,36 @@ class TemporaryPassword(BaseModel):
     """The answer to resetting a password."""
 
     temporary_password: str
+
+
+class BulkTeachersIn(BaseModel):
+    """Make accounts for many teachers at once.
+
+    Either name the teachers, or ask for every teacher who has an email
+    address and no account yet.
+    """
+
+    teacher_ids: list[int] | None = None
+    all_with_email: bool = False
+
+
+class BulkCreated(BaseModel):
+    """One account that was made, with the password to hand over."""
+
+    email: str
+    full_name: str
+    temporary_password: str
+
+
+class BulkSkipped(BaseModel):
+    """One teacher that was passed over, and why."""
+
+    teacher: TeacherBrief
+    reason: str
+
+
+class BulkTeachersOut(BaseModel):
+    """What the bulk run did: the accounts made and the teachers left out."""
+
+    created: list[BulkCreated]
+    skipped: list[BulkSkipped]

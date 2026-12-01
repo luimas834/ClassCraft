@@ -10,9 +10,11 @@ from sqlalchemy import func, select
 from app import errors
 from app.audit import log_activity
 from app.deps import CommitteeUser, DbSession
-from app.models import User
+from app.models import Teacher, User
 from app.pagination import Paging, paginate
 from app.schemas.user import (
+    BulkTeachersIn,
+    BulkTeachersOut,
     TemporaryPassword,
     UserCreate,
     UserCreated,
@@ -58,6 +60,22 @@ def count_active_committee(db: DbSession, besides: int) -> int:
     return db.scalar(statement) or 0
 
 
+def _check_teacher_is_free(db: DbSession, teacher_id: int | None) -> Teacher:
+    """A teacher account needs a teacher, and each teacher gets only one."""
+    if teacher_id is None:
+        raise errors.validation_error({"teacher_id": "Choose the teacher this account is for."})
+
+    teacher = db.get(Teacher, teacher_id)
+    if teacher is None:
+        raise errors.validation_error({"teacher_id": "This teacher was not found."})
+
+    taken = db.scalars(select(User).where(User.teacher_id == teacher_id)).first()
+    if taken is not None:
+        raise errors.conflict(f"{teacher.code} already has an account.")
+
+    return teacher
+
+
 @router.get("", response_model=dict)
 def list_users(
     db: DbSession,
@@ -87,23 +105,21 @@ def list_users(
 @router.post("", response_model=UserCreated, status_code=status.HTTP_201_CREATED)
 def create_user(body: UserCreate, db: DbSession, committee: CommitteeUser) -> dict[str, Any]:
     """Create an account and return its one-time password."""
-    if body.role == "teacher":
-        raise errors.validation_error(
-            {"role": "Teacher accounts become available with the teachers table."}
-        )
-
     email = body.email.strip().lower()
     if not email_is_free(db, email):
         raise errors.conflict(
             "This email address is already used.",
             {"email": "This email address is already used."},
         )
+    if body.role == "teacher":
+        _check_teacher_is_free(db, body.teacher_id)
 
     password = temporary_password()
     account = User(
         email=email,
         full_name=body.full_name,
         role=body.role,
+        teacher_id=body.teacher_id if body.role == "teacher" else None,
         password_hash=hash_password(password),
         must_change_password=True,
         created_by=committee.id,
@@ -116,6 +132,79 @@ def create_user(body: UserCreate, db: DbSession, committee: CommitteeUser) -> di
     )
     db.commit()
     return {"user": UserRow.model_validate(account), "temporary_password": password}
+
+
+def _teachers_for_bulk(db: DbSession, body: BulkTeachersIn) -> list[Teacher]:
+    """The teachers the caller asked about, in code order."""
+    statement = select(Teacher).order_by(Teacher.code)
+    if body.all_with_email:
+        statement = statement.where(Teacher.email.is_not(None))
+    elif body.teacher_ids:
+        statement = statement.where(Teacher.id.in_(body.teacher_ids))
+    else:
+        raise errors.validation_error(
+            {"teacher_ids": "Choose the teachers, or ask for everyone with an email address."}
+        )
+    return list(db.scalars(statement).all())
+
+
+def _skip_reason(teacher: Teacher, with_accounts: set[int], taken_emails: set[str]) -> str | None:
+    """Why this teacher gets no account, or None when one can be made."""
+    if teacher.id in with_accounts:
+        return "This teacher already has an account."
+    if not teacher.email:
+        return "This teacher has no email address."
+    if teacher.email.lower() in taken_emails:
+        return "Another account already uses this email address."
+    return None
+
+
+@router.post("/bulk-teachers", response_model=BulkTeachersOut)
+def create_teacher_accounts(
+    body: BulkTeachersIn, db: DbSession, committee: CommitteeUser
+) -> dict[str, Any]:
+    """Make a teacher account for each chosen teacher that can have one."""
+    teachers = _teachers_for_bulk(db, body)
+    with_accounts = {
+        value for value in db.scalars(select(User.teacher_id)).all() if value is not None
+    }
+    taken_emails = {email.lower() for email in db.scalars(select(User.email)).all()}
+
+    created: list[dict[str, str]] = []
+    skipped: list[dict[str, Any]] = []
+
+    for teacher in teachers:
+        reason = _skip_reason(teacher, with_accounts, taken_emails)
+        if reason is not None:
+            skipped.append({"teacher": teacher, "reason": reason})
+            continue
+
+        password = temporary_password()
+        email = teacher.email.lower()
+        account = User(
+            email=email,
+            full_name=teacher.name,
+            role="teacher",
+            teacher_id=teacher.id,
+            password_hash=hash_password(password),
+            must_change_password=True,
+            created_by=committee.id,
+        )
+        db.add(account)
+        db.flush()
+        # Keep the two sets current, so one run cannot make two accounts for
+        # one teacher or reuse one address twice.
+        with_accounts.add(teacher.id)
+        taken_emails.add(email)
+        created.append(
+            {"email": email, "full_name": teacher.name, "temporary_password": password}
+        )
+        log_activity(
+            db, committee, "user.created", f"Created the account {email}.", "user", account.id
+        )
+
+    db.commit()
+    return {"created": created, "skipped": skipped}
 
 
 @router.patch("/{user_id}", response_model=UserRow)
