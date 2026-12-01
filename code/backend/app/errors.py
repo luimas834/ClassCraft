@@ -73,6 +73,17 @@ def validation_error(fields: dict[str, str], message: str = FIELDS_MESSAGE) -> A
     return AppError(422, "validation_error", message, fields)
 
 
+def field_message(message: str) -> str:
+    """Strip the wrapper Pydantic puts in front of our own sentences.
+
+    A validator that raises ValueError("Use at least 10 characters.") is
+    reported as "Value error, Use at least 10 characters.". The committee
+    should read the sentence we wrote, not Pydantic's prefix.
+    """
+    prefix = "Value error, "
+    return message[len(prefix) :] if message.startswith(prefix) else message
+
+
 def field_name(location: tuple) -> str:
     """Turn Pydantic's location tuple into the field name a form knows.
 
@@ -99,7 +110,8 @@ def install_error_handlers(app: FastAPI) -> None:
         fields: dict[str, str] = {}
         for item in error.errors():
             name = field_name(item.get("loc", ()))
-            fields.setdefault(name, item.get("msg", "This value is not allowed."))
+            message = field_message(item.get("msg", "This value is not allowed."))
+            fields.setdefault(name, message)
         return JSONResponse(
             status_code=422,
             content=error_body("validation_error", FIELDS_MESSAGE, fields),
