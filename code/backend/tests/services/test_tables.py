@@ -3,11 +3,11 @@ These rules are CHECK and UNIQUE constraints, so they hold even without the API.
 """
 
 import pytest
-from alembic import command
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from alembic import command
 from app.config import settings
 from app.models import AppSettings, User
 from tests.conftest import alembic_config

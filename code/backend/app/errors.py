@@ -58,7 +58,9 @@ def not_found(message: str = "This was not found.") -> AppError:
     return AppError(404, "not_found", message)
 
 
-def conflict(message: str, fields: dict[str, str] | None = None, code: str = "conflict") -> AppError:
+def conflict(
+    message: str, fields: dict[str, str] | None = None, code: str = "conflict"
+) -> AppError:
     """409: the request fights with data that is already stored."""
     return AppError(409, code, message, fields)
 

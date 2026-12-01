@@ -76,6 +76,11 @@ def change_password(body: ChangePasswordIn, user: CurrentUser, db: DbSession) ->
     user.password_hash = hash_password(body.new_password)
     user.must_change_password = False
     log_activity(
-        db, user, "user.password_changed", f"{user.full_name} changed their password.", "user", user.id
+        db,
+        user,
+        "user.password_changed",
+        f"{user.full_name} changed their password.",
+        "user",
+        user.id,
     )
     db.commit()

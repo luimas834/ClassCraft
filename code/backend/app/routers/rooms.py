@@ -75,9 +75,7 @@ def check_group_matches(db: DbSession, group_id: int | None, kind: str) -> None:
         return
     group = find_group(db, group_id)
     if group.kind != kind:
-        raise errors.validation_error(
-            {"room_group_id": f"This group is for {group.kind} rooms."}
-        )
+        raise errors.validation_error({"room_group_id": f"This group is for {group.kind} rooms."})
 
 
 def room_output(db: DbSession, room: Room) -> RoomOut:
@@ -109,7 +107,12 @@ def create_group(body: RoomGroupIn, db: DbSession, committee: CommitteeUser) -> 
     db.add(group)
     db.flush()
     log_activity(
-        db, committee, "room_group.created", f"Added the room group {group.name}.", "room_group", group.id
+        db,
+        committee,
+        "room_group.created",
+        f"Added the room group {group.name}.",
+        "room_group",
+        group.id,
     )
     db.commit()
     return RoomGroupOut.model_validate(group)
@@ -135,7 +138,12 @@ def update_group(
     group.name = body.name
     group.kind = body.kind
     log_activity(
-        db, committee, "room_group.updated", f"Changed the room group {group.name}.", "room_group", group.id
+        db,
+        committee,
+        "room_group.updated",
+        f"Changed the room group {group.name}.",
+        "room_group",
+        group.id,
     )
     db.commit()
 
@@ -202,9 +210,7 @@ def create_room(body: RoomIn, db: DbSession, committee: CommitteeUser) -> RoomOu
 
 
 @rooms_router.patch("/{room_id}", response_model=RoomOut)
-def update_room(
-    room_id: int, body: RoomUpdate, db: DbSession, committee: CommitteeUser
-) -> RoomOut:
+def update_room(room_id: int, body: RoomUpdate, db: DbSession, committee: CommitteeUser) -> RoomOut:
     """Change a room."""
     room = find_room(db, room_id)
     changes = body.model_dump(exclude_unset=True)

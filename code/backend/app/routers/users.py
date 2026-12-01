@@ -127,9 +127,7 @@ def create_user(body: UserCreate, db: DbSession, committee: CommitteeUser) -> di
     db.add(account)
     db.flush()
 
-    log_activity(
-        db, committee, "user.created", f"Created the account {email}.", "user", account.id
-    )
+    log_activity(db, committee, "user.created", f"Created the account {email}.", "user", account.id)
     db.commit()
     return {"user": UserRow.model_validate(account), "temporary_password": password}
 
@@ -196,9 +194,7 @@ def create_teacher_accounts(
         # one teacher or reuse one address twice.
         with_accounts.add(teacher.id)
         taken_emails.add(email)
-        created.append(
-            {"email": email, "full_name": teacher.name, "temporary_password": password}
-        )
+        created.append({"email": email, "full_name": teacher.name, "temporary_password": password})
         log_activity(
             db, committee, "user.created", f"Created the account {email}.", "user", account.id
         )
@@ -208,9 +204,7 @@ def create_teacher_accounts(
 
 
 @router.patch("/{user_id}", response_model=UserRow)
-def update_user(
-    user_id: int, body: UserUpdate, db: DbSession, committee: CommitteeUser
-) -> User:
+def update_user(user_id: int, body: UserUpdate, db: DbSession, committee: CommitteeUser) -> User:
     """Change a name, an address, or whether the account may sign in."""
     account = find_user(db, user_id)
     changes = body.model_dump(exclude_unset=True)

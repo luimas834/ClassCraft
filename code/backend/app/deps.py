@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app import errors
 from app.database import SessionLocal
 from app.models import User
-from app.security import COOKIE_NAME, read_token
+from app.security import read_token
 
 
 def get_db() -> Iterator[Session]:

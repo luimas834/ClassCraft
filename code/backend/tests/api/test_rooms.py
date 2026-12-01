@@ -120,9 +120,7 @@ def test_a_group_type_may_not_change_while_it_holds_rooms(
     assert "kind" in response.json()["error"]["fields"]
 
 
-def test_a_room_can_be_added(
-    client: TestClient, committee: User, make_room_group, sign_in
-) -> None:
+def test_a_room_can_be_added(client: TestClient, committee: User, make_room_group, sign_in) -> None:
     group = make_room_group(name="Labs", kind="lab")
     sign_in()
 

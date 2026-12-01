@@ -30,9 +30,7 @@ def test_a_teacher_account_may_not_manage_teachers(
 def test_a_teacher_can_be_added(client: TestClient, committee: User, sign_in) -> None:
     sign_in()
 
-    response = client.post(
-        TEACHERS, json={"code": "msr", "name": "Mohammad Rahman", "tag": "PT"}
-    )
+    response = client.post(TEACHERS, json={"code": "msr", "name": "Mohammad Rahman", "tag": "PT"})
 
     assert response.status_code == 201
     body = response.json()

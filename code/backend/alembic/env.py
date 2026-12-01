@@ -4,9 +4,9 @@ Imported by every `alembic` command; it never runs on its own.
 
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+from alembic import context
 from app.config import settings
 
 # Importing the models fills Base.metadata, which `--autogenerate` compares

@@ -117,7 +117,12 @@ def create_teacher(body: TeacherIn, db: DbSession, committee: CommitteeUser) -> 
     db.flush()
 
     log_activity(
-        db, committee, "teacher.created", f"Added the teacher {teacher.code}.", "teacher", teacher.id
+        db,
+        committee,
+        "teacher.created",
+        f"Added the teacher {teacher.code}.",
+        "teacher",
+        teacher.id,
     )
     db.commit()
     return to_output(db, teacher, account_id_set(db))
@@ -138,7 +143,12 @@ def update_teacher(
         setattr(teacher, field, value)
 
     log_activity(
-        db, committee, "teacher.updated", f"Changed the teacher {teacher.code}.", "teacher", teacher.id
+        db,
+        committee,
+        "teacher.updated",
+        f"Changed the teacher {teacher.code}.",
+        "teacher",
+        teacher.id,
     )
     db.commit()
     return to_output(db, teacher, account_id_set(db))

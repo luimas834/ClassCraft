@@ -38,9 +38,7 @@ def page_query(
 Paging = Annotated[PageQuery, Depends(page_query)]
 
 
-def _apply_search(
-    statement: Select, search: str | None, searchable: list[ColumnElement]
-) -> Select:
+def _apply_search(statement: Select, search: str | None, searchable: list[ColumnElement]) -> Select:
     """Keep rows where any searchable column contains the text, ignoring case."""
     if not search or not searchable:
         return statement
