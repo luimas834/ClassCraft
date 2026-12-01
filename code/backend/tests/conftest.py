@@ -20,9 +20,15 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.config import settings
 from app.deps import get_db
 from app.main import app
+from app.models import User
+from app.security import hash_password
 
 BACKEND_DIR = Path(__file__).parents[1]
 TEST_DATABASE_NAME = "classcraft_test"
+
+# The password every test account uses. Long enough to pass the 10-character
+# rule, so a test about something else never fails on the password length.
+PASSWORD = "test-password-1"
 
 
 def test_database_url() -> str:
@@ -108,3 +114,48 @@ def client(db: Session) -> Iterator[TestClient]:
             yield test_client
     finally:
         app.dependency_overrides.clear()
+
+
+@pytest.fixture()
+def make_account(db: Session):
+    """Build an account row. Every argument has a usable default."""
+
+    def build(
+        email: str = "committee@example.edu",
+        role: str = "committee",
+        password: str = PASSWORD,
+        full_name: str = "Test Person",
+        must_change_password: bool = False,
+        is_active: bool = True,
+        teacher_id: int | None = None,
+    ) -> User:
+        user = User(
+            email=email.lower(),
+            full_name=full_name,
+            role=role,
+            teacher_id=teacher_id,
+            password_hash=hash_password(password),
+            must_change_password=must_change_password,
+            is_active=is_active,
+        )
+        db.add(user)
+        db.flush()
+        return user
+
+    return build
+
+
+@pytest.fixture()
+def committee(make_account) -> User:
+    """A committee account that may use every endpoint."""
+    return make_account()
+
+
+@pytest.fixture()
+def sign_in(client: TestClient):
+    """Sign in and keep the cookie on the client for the next requests."""
+
+    def do_sign_in(email: str = "committee@example.edu", password: str = PASSWORD):
+        return client.post("/api/v1/auth/login", json={"email": email, "password": password})
+
+    return do_sign_in
