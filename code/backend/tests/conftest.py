@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.config import settings
 from app.deps import get_db
 from app.main import app
-from app.models import User
+from app.models import Room, RoomGroup, Teacher, User
 from app.security import hash_password
 
 BACKEND_DIR = Path(__file__).parents[1]
@@ -149,6 +149,71 @@ def make_account(db: Session):
 def committee(make_account) -> User:
     """A committee account that may use every endpoint."""
     return make_account()
+
+
+@pytest.fixture()
+def make_teacher(db: Session):
+    """Build a teacher row with invented details."""
+
+    def build(
+        code: str = "AA",
+        name: str = "Able Teacher",
+        email: str | None = None,
+        tag: str | None = None,
+        is_external: bool = False,
+        is_active: bool = True,
+    ) -> Teacher:
+        teacher = Teacher(
+            code=code.upper(),
+            name=name,
+            email=email,
+            tag=tag,
+            is_external=is_external,
+            is_active=is_active,
+        )
+        db.add(teacher)
+        db.flush()
+        return teacher
+
+    return build
+
+
+@pytest.fixture()
+def make_room_group(db: Session):
+    """Build a room group."""
+
+    def build(name: str = "CSE labs", kind: str = "lab") -> RoomGroup:
+        group = RoomGroup(name=name, kind=kind)
+        db.add(group)
+        db.flush()
+        return group
+
+    return build
+
+
+@pytest.fixture()
+def make_room(db: Session):
+    """Build a room, optionally inside a group."""
+
+    def build(
+        name: str = "L-1",
+        kind: str = "lab",
+        room_group_id: int | None = None,
+        capacity: int | None = None,
+        is_active: bool = True,
+    ) -> Room:
+        room = Room(
+            name=name,
+            kind=kind,
+            room_group_id=room_group_id,
+            capacity=capacity,
+            is_active=is_active,
+        )
+        db.add(room)
+        db.flush()
+        return room
+
+    return build
 
 
 @pytest.fixture()

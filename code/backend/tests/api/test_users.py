@@ -16,8 +16,11 @@ def test_the_public_may_not_list_accounts(client: TestClient) -> None:
     assert response.status_code == 401
 
 
-def test_a_teacher_may_not_list_accounts(client: TestClient, make_account, sign_in) -> None:
-    make_account(email="teacher@example.edu", role="teacher", teacher_id=1)
+def test_a_teacher_may_not_list_accounts(
+    client: TestClient, make_account, make_teacher, sign_in
+) -> None:
+    teacher = make_teacher()
+    make_account(email="teacher@example.edu", role="teacher", teacher_id=teacher.id)
     sign_in(email="teacher@example.edu")
 
     response = client.get(USERS)
@@ -131,20 +134,107 @@ def test_a_duplicate_address_is_refused(client: TestClient, committee: User, sig
     assert response.json()["error"]["fields"]["email"] == "This email address is already used."
 
 
-def test_a_teacher_account_waits_for_the_teachers_table(
+def test_a_teacher_account_names_its_teacher(
+    client: TestClient, committee: User, make_teacher, sign_in
+) -> None:
+    teacher = make_teacher()
+    sign_in()
+
+    response = client.post(
+        USERS,
+        json={
+            "email": "t@example.edu",
+            "full_name": "A Teacher",
+            "role": "teacher",
+            "teacher_id": teacher.id,
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["user"]["teacher"]["code"] == "AA"
+
+
+def test_a_teacher_account_without_a_teacher_is_refused(
     client: TestClient, committee: User, sign_in
 ) -> None:
     sign_in()
 
     response = client.post(
-        USERS,
-        json={"email": "t@example.edu", "full_name": "A Teacher", "role": "teacher"},
+        USERS, json={"email": "t@example.edu", "full_name": "A Teacher", "role": "teacher"}
     )
 
     assert response.status_code == 422
-    assert response.json()["error"]["fields"]["role"] == (
-        "Teacher accounts become available with the teachers table."
+    assert response.json()["error"]["fields"]["teacher_id"] == (
+        "Choose the teacher this account is for."
     )
+
+
+def test_one_teacher_may_not_have_two_accounts(
+    client: TestClient, committee: User, make_teacher, make_account, sign_in
+) -> None:
+    teacher = make_teacher()
+    make_account(email="first@example.edu", role="teacher", teacher_id=teacher.id)
+    sign_in()
+
+    response = client.post(
+        USERS,
+        json={
+            "email": "second@example.edu",
+            "full_name": "A Teacher",
+            "role": "teacher",
+            "teacher_id": teacher.id,
+        },
+    )
+
+    assert response.status_code == 409
+    assert response.json()["error"]["message"] == "AA already has an account."
+
+
+def test_bulk_creates_accounts_for_teachers_with_an_email(
+    client: TestClient, committee: User, make_teacher, sign_in
+) -> None:
+    make_teacher(code="AA", name="Able Teacher", email="able@example.edu")
+    make_teacher(code="BB", name="Baker Teacher", email="baker@example.edu")
+    sign_in()
+
+    response = client.post(f"{USERS}/bulk-teachers", json={"all_with_email": True})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert len(body["created"]) == 2
+    assert body["skipped"] == []
+    assert {row["email"] for row in body["created"]} == {"able@example.edu", "baker@example.edu"}
+
+
+def test_bulk_skips_teachers_without_an_email_or_with_an_account(
+    client: TestClient, committee: User, make_teacher, make_account, sign_in
+) -> None:
+    with_email = make_teacher(code="AA", email="able@example.edu")
+    make_teacher(code="BB", email=None)
+    already = make_teacher(code="CC", email="cc@example.edu")
+    make_account(email="cc@example.edu", role="teacher", teacher_id=already.id)
+    sign_in()
+
+    response = client.post(
+        f"{USERS}/bulk-teachers",
+        json={"teacher_ids": [with_email.id, already.id]},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [row["email"] for row in body["created"]] == ["able@example.edu"]
+    assert len(body["skipped"]) == 1
+    assert body["skipped"][0]["teacher"]["code"] == "CC"
+    assert body["skipped"][0]["reason"] == "This teacher already has an account."
+
+
+def test_bulk_without_a_choice_is_refused(client: TestClient, committee: User, sign_in) -> None:
+    sign_in()
+
+    response = client.post(f"{USERS}/bulk-teachers", json={})
+
+    assert response.status_code == 422
+    assert "teacher_ids" in response.json()["error"]["fields"]
 
 
 def test_a_short_name_is_refused(client: TestClient, committee: User, sign_in) -> None:
