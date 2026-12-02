@@ -6,7 +6,7 @@ from fastapi import FastAPI
 
 from app.config import settings
 from app.errors import install_error_handlers
-from app.routers import auth, health, rooms, teachers, users
+from app.routers import auth, classes, courses, grid, health, rooms, teachers, users
 
 API_PREFIX = "/api/v1"
 
@@ -24,3 +24,6 @@ app.include_router(users.router, prefix=API_PREFIX)
 app.include_router(teachers.router, prefix=API_PREFIX)
 app.include_router(rooms.groups_router, prefix=API_PREFIX)
 app.include_router(rooms.rooms_router, prefix=API_PREFIX)
+app.include_router(grid.router, prefix=API_PREFIX)
+app.include_router(classes.router, prefix=API_PREFIX)
+app.include_router(courses.router, prefix=API_PREFIX)

@@ -3,17 +3,30 @@ Alembic reads Base.metadata from here, so a model that is not listed is not migr
 """
 
 from app.models.audit import AuditLog
+from app.models.course import COLOUR_COUNT, COURSE_KINDS, Course
+from app.models.grid import MAX_PERIODS, Day, Period
+from app.models.klass import CLASS_KINDS, Division, Group, Klass
 from app.models.room import ROOM_KINDS, Room, RoomGroup
 from app.models.settings import SETTINGS_ID, AppSettings
 from app.models.teacher import Teacher
 from app.models.user import ROLES, User
 
 __all__ = [
+    "CLASS_KINDS",
+    "COLOUR_COUNT",
+    "COURSE_KINDS",
+    "MAX_PERIODS",
     "ROLES",
     "ROOM_KINDS",
     "SETTINGS_ID",
     "AppSettings",
     "AuditLog",
+    "Course",
+    "Day",
+    "Division",
+    "Group",
+    "Klass",
+    "Period",
     "Room",
     "RoomGroup",
     "Teacher",
