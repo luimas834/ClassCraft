@@ -12,10 +12,12 @@ import PublicLayout from './components/layout/PublicLayout.jsx'
 import TeacherLayout from './components/layout/TeacherLayout.jsx'
 import ChangePasswordPage from './features/auth/ChangePasswordPage.jsx'
 import SignInPage from './features/auth/SignInPage.jsx'
+import CoursesPage from './features/courses/CoursesPage.jsx'
 import ComponentsPage from './features/dev/ComponentsPage.jsx'
 import ErrorBoundary from './features/errors/ErrorBoundary.jsx'
 import { NotFoundPage } from './features/errors/ErrorPages.jsx'
 import Placeholder from './features/placeholder/Placeholder.jsx'
+import RoomsPage from './features/rooms/RoomsPage.jsx'
 import TeachersPage from './features/teachers/TeachersPage.jsx'
 
 // Saves writing the same two lines for every screen that is still to come.
@@ -60,9 +62,9 @@ export const routes = [
             children: [
               { index: true, ...soon('SCR-10', 'Dashboard') },
               { path: 'data/teachers', element: <TeachersPage /> },
-              { path: 'data/rooms', ...soon('SCR-12', 'Rooms') },
+              { path: 'data/rooms', element: <RoomsPage /> },
               { path: 'data/classes', ...soon('SCR-13', 'Classes') },
-              { path: 'data/courses', ...soon('SCR-14', 'Courses') },
+              { path: 'data/courses', element: <CoursesPage /> },
               { path: 'data/lessons', ...soon('SCR-15', 'Lessons') },
               { path: 'data/grid', ...soon('SCR-16', 'Period grid') },
               { path: 'data/time-off', ...soon('SCR-17', 'Time off') },
