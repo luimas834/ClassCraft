@@ -4,7 +4,7 @@ Whatever the solver returns is handed to the independent validator before it
 leaves this module, so a mistake in the model cannot travel into the database.
 """
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from ortools.sat.python import cp_model
 
@@ -43,9 +43,15 @@ _OUTCOMES = {
 _NOTHING_FOUND = ("infeasible", "no_solution")
 
 
-def solve(problem: Problem, time_limit: float = 60.0, workers: int = 4) -> SolveResult:
-    """Search for a routine that keeps every hard rule."""
-    domains = build_domains(problem)
+def solve(
+    problem: Problem,
+    time_limit: float = 60.0,
+    workers: int = 4,
+    settings: Settings | None = None,
+) -> SolveResult:
+    """Search for a routine that keeps every hard rule that is switched on."""
+    rules = problem.settings if settings is None else settings
+    domains = build_domains(problem, rules)
     if any(not options for options in domains.values()):
         # A card with nothing left in its domain can never be placed, so there
         # is nothing for the solver to try.
@@ -53,7 +59,7 @@ def solve(problem: Problem, time_limit: float = 60.0, workers: int = 4) -> Solve
 
     model = cp_model.CpModel()
     variables = build_variables(model, domains)
-    add_hard_rules(model, variables, problem)
+    add_hard_rules(model, variables, problem, rules)
 
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = time_limit
@@ -68,7 +74,7 @@ def solve(problem: Problem, time_limit: float = 60.0, workers: int = 4) -> Solve
         return SolveResult(outcome, (), solver.wall_time)
 
     placements = _read_placements(solver, variables, problem)
-    _refuse_a_broken_routine(problem, placements)
+    _refuse_a_broken_routine(problem, placements, rules)
     return SolveResult(outcome, placements, solver.wall_time)
 
 
@@ -101,22 +107,16 @@ def _read_placements(
     return tuple(placements)
 
 
-def _refuse_a_broken_routine(problem: Problem, placements: tuple[Placement, ...]) -> None:
+def _refuse_a_broken_routine(
+    problem: Problem,
+    placements: tuple[Placement, ...],
+    settings: Settings,
+) -> None:
     """Ask the independent validator whether the routine keeps every rule."""
-    broken = validate(problem, list(placements), _rules_in_the_model(problem.settings))
+    broken = validate(problem, list(placements), settings)
     if not broken:
         return
     raise SolverBug(
         f"The solver returned a routine with {len(broken)} broken rules. "
         f"The first one is {broken[0].rule}: {broken[0].text}"
     )
-
-
-def _rules_in_the_model(settings: Settings) -> Settings:
-    """The switchable rules the model keeps today.
-
-    H8 (teacher availability) and H9 (one course a day) arrive with IT-11. Until
-    then the model does not promise them, so the validator must not look for
-    them either.
-    """
-    return replace(settings, h8=False, h9=False)

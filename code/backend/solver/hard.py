@@ -1,7 +1,8 @@
 """The hard rules every routine must obey, written as CP-SAT constraints.
 
-One function per rule. H2, H6 and H7 are not here: `domains.py` already threw
-away the options that would break them, which is cheaper than a constraint.
+One function per rule. H2, H6, H7 and H8 are not here: `domains.py` already
+threw away the options that would break them, which is cheaper than a
+constraint. A rule that is switched off is simply not added.
 """
 
 from collections import defaultdict
@@ -11,19 +12,23 @@ from ortools.sat.python import cp_model
 
 from solver.domains import covered_periods
 from solver.model import Variables
-from solver.problem import Card, Problem, StudentClass
+from solver.problem import Card, Problem, Settings, StudentClass
 
 
 def add_hard_rules(
     model: cp_model.CpModel,
     variables: Variables,
     problem: Problem,
+    settings: Settings | None = None,
 ) -> None:
-    """Add every hard rule the model carries to the model."""
+    """Add every hard rule the model carries. A rule switched off is not added."""
+    rules = problem.settings if settings is None else settings
     add_h1(model, variables, problem)
     add_h3(model, variables, problem)
     add_h4(model, variables, problem)
     add_h5(model, variables, problem)
+    if rules.h9:
+        add_h9(model, variables, problem)
 
 
 def add_h1(model: cp_model.CpModel, variables: Variables, problem: Problem) -> None:
@@ -44,7 +49,7 @@ def add_h3(model: cp_model.CpModel, variables: Variables, problem: Problem) -> N
                 for period in covered_periods(card, start):
                     for teacher in card.teachers:
                         busy[(teacher, week, day, period)].append(slot)
-    _at_most_one_per_slot(model, busy)
+    _at_most_one_per_bucket(model, busy)
 
 
 def add_h4(model: cp_model.CpModel, variables: Variables, problem: Problem) -> None:
@@ -56,7 +61,7 @@ def add_h4(model: cp_model.CpModel, variables: Variables, problem: Problem) -> N
         for week in card.weeks:
             for period in covered_periods(card, start):
                 busy[(room, week, day, period)].append(variable)
-    _at_most_one_per_slot(model, busy)
+    _at_most_one_per_bucket(model, busy)
 
 
 def add_h5(model: cp_model.CpModel, variables: Variables, problem: Problem) -> None:
@@ -65,7 +70,37 @@ def add_h5(model: cp_model.CpModel, variables: Variables, problem: Problem) -> N
     for student_class in problem.classes:
         whole, by_group = _cards_of_class(problem, student_class.id)
         for together in _sets_that_clash(student_class, whole, by_group):
-            _at_most_one_per_slot(model, _busy_slots(variables, cards, together))
+            _at_most_one_per_bucket(model, _busy_slots(variables, cards, together))
+
+
+def add_h9(model: cp_model.CpModel, variables: Variables, problem: Problem) -> None:
+    """H9: the same course is not held twice on one day for the same audience."""
+    series: dict[tuple, list[str]] = defaultdict(list)
+    for card in problem.cards:
+        if card.allow_same_day:
+            continue
+        series[(card.course, _audience_key(card))].append(card.id)
+
+    for card_ids in series.values():
+        if len(card_ids) < 2:
+            continue
+        _at_most_one_per_bucket(model, _busy_days(variables, card_ids))
+
+
+def _audience_key(card: Card) -> tuple[tuple[str, str], ...]:
+    """The audiences of a card in a fixed order, so two cards can be compared."""
+    return tuple(
+        sorted((audience.class_id, audience.group_id or "") for audience in card.audiences)
+    )
+
+
+def _busy_days(variables: Variables, card_ids: list[str]) -> dict[tuple, list[cp_model.IntVar]]:
+    """On which day each of these cards would be held, whatever the period."""
+    busy: dict[tuple, list[cp_model.IntVar]] = defaultdict(list)
+    for card_id in card_ids:
+        for day, period in variables.starts[card_id]:
+            busy[(day,)].append(variables.y[(card_id, day, period)])
+    return busy
 
 
 def _cards_of_class(
@@ -134,11 +169,16 @@ def _busy_slots(
     return busy
 
 
-def _at_most_one_per_slot(
+def _at_most_one_per_bucket(
     model: cp_model.CpModel,
     busy: dict[tuple, list[cp_model.IntVar]],
 ) -> None:
-    """Nothing may be busy twice in the same week, day and period."""
-    for slots in busy.values():
-        if len(slots) > 1:
-            model.add_at_most_one(slots)
+    """At most one of the cards collected in a bucket may be true.
+
+    A bucket is a week, a day and a period for the clash rules, and a day alone
+    for H9. A bucket with one variable needs no constraint, because H1 already
+    places every card exactly once.
+    """
+    for bucket in busy.values():
+        if len(bucket) > 1:
+            model.add_at_most_one(bucket)

@@ -3,12 +3,13 @@
 Throwing away options that can never be valid before the model is built keeps
 the search small: the IUT data drops from about 285,000 room options to about
 44,000. Every removal here stands for a hard rule, so the model needs no
-constraint for it.
+constraint for it: D1 for H2, D2 for H6, D3 for H7 and D4 for H8.
 """
 
+from collections import defaultdict
 from dataclasses import dataclass
 
-from solver.problem import Card, Problem
+from solver.problem import Card, Problem, Settings, TimeOff
 
 # One option of a card: the day, the period it starts in, and the room it is
 # in. The room is `None` for a lesson that needs no room at all.
@@ -25,26 +26,38 @@ class _Grid:
     break_after: frozenset[int]
 
 
-def build_domains(problem: Problem) -> dict[str, tuple[Option, ...]]:
+def build_domains(
+    problem: Problem,
+    settings: Settings | None = None,
+) -> dict[str, tuple[Option, ...]]:
     """The options every card keeps, by card id.
 
     A card whose tuple is empty can never be placed; the caller reports the
     problem as impossible instead of asking the solver.
     """
+    rules = problem.settings if settings is None else settings
     grid = _read_grid(problem)
     rooms = _rooms_by_card(problem)
+    away = _teacher_time_off(problem) if rules.h8 else {}
 
-    return {card.id: _options_of(card, grid, rooms[card.id]) for card in problem.cards}
+    return {card.id: _options_of(card, grid, rooms[card.id], away) for card in problem.cards}
 
 
-def _options_of(card: Card, grid: _Grid, rooms: tuple[str | None, ...]) -> tuple[Option, ...]:
-    """Every option of one card that the filters D1 to D3 leave alone."""
+def _options_of(
+    card: Card,
+    grid: _Grid,
+    rooms: tuple[str | None, ...],
+    away: dict[str, tuple[TimeOff, ...]],
+) -> tuple[Option, ...]:
+    """Every option of one card that the filters D1 to D4 leave alone."""
     options: list[Option] = []
     for day in grid.days:
         for start in grid.periods:
             if not _slot_fits_the_grid(grid, card, day, start):  # D1, rule H2
                 continue
             if not _keeps_the_fixed_slot(card, day, start):  # D3, rule H7
+                continue
+            if _a_teacher_is_away(card, away, day, start):  # D4, rule H8
                 continue
             options.extend((day, start, room) for room in rooms)  # D2, rule H6
     return tuple(options)
@@ -69,6 +82,39 @@ def _keeps_the_fixed_slot(card: Card, day: str, start: int) -> bool:
     if card.fixed_day is None and card.fixed_period is None:
         return True
     return card.fixed_day == day and card.fixed_period == start
+
+
+def _a_teacher_is_away(
+    card: Card,
+    away: dict[str, tuple[TimeOff, ...]],
+    day: str,
+    start: int,
+) -> bool:
+    """D4: one of the teachers of the card is unavailable in a period it covers."""
+    for teacher in card.teachers:
+        entries = away.get(teacher, ())
+        for period in covered_periods(card, start):
+            if any(_blocks_slot(entry, day, period, card.weeks) for entry in entries):
+                return True
+    return False
+
+
+def _blocks_slot(entry: TimeOff, day: str, period: int, weeks: tuple[str, ...]) -> bool:
+    """Does a time-off entry cover this slot? An entry with no period covers the day."""
+    if entry.day != day:
+        return False
+    if entry.period is not None and entry.period != period:
+        return False
+    return entry.week is None or entry.week in weeks
+
+
+def _teacher_time_off(problem: Problem) -> dict[str, tuple[TimeOff, ...]]:
+    """The slots each teacher is unavailable in. A preferred slot is not time off."""
+    collected: dict[str, list[TimeOff]] = defaultdict(list)
+    for entry in problem.time_off:
+        if entry.entity_type == "teacher" and not entry.preferred:
+            collected[entry.entity_id].append(entry)
+    return {key: tuple(value) for key, value in collected.items()}
 
 
 def _rooms_by_card(problem: Problem) -> dict[str, tuple[str | None, ...]]:

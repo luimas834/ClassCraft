@@ -5,7 +5,7 @@ from pathlib import Path
 
 from solver.domains import Option, build_domains
 from solver.loader_json import load_problem
-from solver.problem import Card, Problem
+from solver.problem import Card, Problem, TimeOff
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
 IUT_DATA = Path(__file__).parents[2] / "app" / "seed_data" / "iut_cse.json"
@@ -32,6 +32,11 @@ def _card(problem: Problem, length: int, room_pool: bool = True) -> Card:
         and card.fixed_day is None
         and (card.room_group is not None) == room_pool
     )
+
+
+def _card_of_teacher(problem: Problem, code: str) -> Card:
+    """The first card this teacher takes."""
+    return next(card for card in problem.cards if code in card.teachers)
 
 
 def _starts(options: tuple[Option, ...]) -> list[int]:
@@ -105,6 +110,37 @@ def test_a_fixed_card_keeps_only_the_slot_the_department_gave_it():
     slots = {(day, start) for day, start, _room in options}
 
     assert slots == {(card.fixed_day, card.fixed_period)}
+
+
+def test_a_teacher_who_is_away_takes_that_day_out_of_the_options():
+    problem = _iut()
+    card = _card_of_teacher(problem, "ZH")
+
+    options = build_domains(problem)[card.id]
+
+    # ZH comes from another department and is only here on Wednesday.
+    assert _days(options) == ["Wed"]
+
+
+def test_switching_off_h8_gives_the_days_back():
+    problem = _iut()
+    card = _card_of_teacher(problem, "ZH")
+
+    options = build_domains(problem, replace(problem.settings, h8=False))[card.id]
+
+    assert _days(options) == ["Fri", "Mon", "Thu", "Tue", "Wed"]
+
+
+def test_a_card_whose_teacher_is_never_available_keeps_nothing():
+    problem = _iut()
+    card = _card_of_teacher(problem, "ZH")
+    always_away = tuple(
+        TimeOff(entity_type="teacher", entity_id="ZH", day=day.id) for day in problem.days
+    )
+
+    options = build_domains(replace(problem, time_off=always_away))[card.id]
+
+    assert options == ()
 
 
 def test_a_card_with_an_exact_room_keeps_only_that_room():

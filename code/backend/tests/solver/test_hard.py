@@ -5,6 +5,7 @@ impossible, and a variant in which the rule is happy. The worlds are built by
 hand so that only the rule under test can decide the answer.
 """
 
+import json
 from pathlib import Path
 
 from solver.loader_json import load_problem
@@ -21,6 +22,7 @@ from solver.problem import (
     Settings,
     StudentClass,
     Teacher,
+    TimeOff,
 )
 from solver.solve import SolveResult, solve
 
@@ -59,6 +61,7 @@ def _world(
     periods: tuple[int, ...] = (1,),
     rooms: tuple[str, ...] = ("R1",),
     divisions: tuple[tuple[str, ...], ...] = (("A", "B"),),
+    time_off: tuple[TimeOff, ...] = (),
     settings: Settings | None = None,
 ) -> Problem:
     """A small world with two teachers, one room group and two classes.
@@ -74,6 +77,7 @@ def _world(
         room_groups=(RoomGroup(id="POOL", rooms=rooms),),
         classes=(_class_x(divisions), StudentClass(id="Y", name="Class Y", kind="regular")),
         cards=cards,
+        time_off=time_off,
         settings=settings or Settings(),
     )
 
@@ -87,6 +91,8 @@ def _card(
     group: str | None = None,
     length: int = 1,
     weeks: tuple[str, ...] = ("A", "B"),
+    fixed: tuple[str, int] | None = None,
+    allow_same_day: bool = False,
 ) -> Card:
     """One lesson of the small world. It uses a room of the only room group."""
     return Card(
@@ -97,6 +103,9 @@ def _card(
         teachers=teachers,
         audiences=(Audience(class_id=class_id, group_id=group),),
         room_group="POOL",
+        allow_same_day=allow_same_day,
+        fixed_day=fixed[0] if fixed else None,
+        fixed_period=fixed[1] if fixed else None,
     )
 
 
@@ -187,15 +196,115 @@ def test_h5_refuses_the_whole_class_together_with_one_of_its_groups():
     assert _solve(problem).outcome == "infeasible"
 
 
-def test_the_tiny_instance_is_solved_and_every_card_is_placed():
+def test_h7_keeps_a_fixed_card_in_the_slot_it_was_given():
+    problem = _world((_card("C1", fixed=("Tue", 2)),), days=("Mon", "Tue"), periods=(1, 2))
+
+    placement = _solve(problem).placements[0]
+
+    assert (placement.day, placement.start_period) == ("Tue", 2)
+
+
+def test_h7_refuses_two_fixed_cards_that_want_the_same_room_and_slot():
+    problem = _world(
+        (
+            _card("C1", fixed=("Mon", 1)),
+            _card("C2", class_id="Y", teachers=("T2",), fixed=("Mon", 1)),
+        ),
+    )
+
+    assert _solve(problem).outcome == "infeasible"
+
+
+def test_h8_keeps_a_teacher_off_a_day_they_are_not_available():
+    problem = _world(
+        (_card("C1"),),
+        days=("Mon", "Tue"),
+        time_off=(TimeOff(entity_type="teacher", entity_id="T1", day="Mon"),),
+    )
+
+    assert _solve(problem).placements[0].day == "Tue"
+
+
+def test_h8_refuses_a_card_whose_teacher_is_never_available():
+    problem = _world(
+        (_card("C1"),),
+        time_off=(TimeOff(entity_type="teacher", entity_id="T1", day="Mon"),),
+    )
+
+    assert _solve(problem).outcome == "infeasible"
+
+
+def test_h8_switched_off_lets_a_teacher_teach_during_their_time_off():
+    problem = _world(
+        (_card("C1"),),
+        time_off=(TimeOff(entity_type="teacher", entity_id="T1", day="Mon"),),
+        settings=Settings(h8=False),
+    )
+
+    assert _solve(problem).outcome in FOUND
+
+
+def test_h9_refuses_the_same_course_twice_on_one_day():
+    problem = _world(
+        (_card("C1", group="A"), _card("C2", group="A", teachers=("T2",))),
+        periods=(1, 2),
+        rooms=("R1", "R2"),
+    )
+
+    assert _solve(problem).outcome == "infeasible"
+
+
+def test_h9_allows_the_same_course_on_two_different_days():
+    problem = _world(
+        (_card("C1", group="A"), _card("C2", group="A", teachers=("T2",))),
+        days=("Mon", "Tue"),
+        periods=(1, 2),
+        rooms=("R1", "R2"),
+    )
+
+    assert _solve(problem).outcome in FOUND
+
+
+def test_h9_switched_off_allows_the_same_course_twice_on_one_day():
+    problem = _world(
+        (_card("C1", group="A"), _card("C2", group="A", teachers=("T2",))),
+        periods=(1, 2),
+        rooms=("R1", "R2"),
+        settings=Settings(h9=False),
+    )
+
+    assert _solve(problem).outcome in FOUND
+
+
+def test_a_project_slot_may_be_held_twice_on_one_day():
+    problem = _world(
+        (
+            _card("C1", group="A", allow_same_day=True),
+            _card("C2", group="A", teachers=("T2",), allow_same_day=True),
+        ),
+        periods=(1, 2),
+        rooms=("R1", "R2"),
+    )
+
+    assert _solve(problem).outcome in FOUND
+
+
+def test_the_tiny_instance_gives_the_hand_made_answer():
     problem, _ = load_problem(FIXTURES / "tiny.json")
+    written = json.loads((FIXTURES / "tiny.json").read_text(encoding="utf-8"))["expected"]
+    expected = sorted(
+        (item["card_id"], item["day"], item["start_period"], item["room"]) for item in written
+    )
 
     # `solve` hands every routine to the validator, so a run that returns at
-    # all has already been checked against the rules the model carries.
+    # all has already been checked against every rule that is switched on.
     result = solve(problem, time_limit=5.0, workers=1)
 
     assert result.outcome in FOUND
-    assert len(result.placements) == 5
+    found = sorted(
+        (item.card_id, item.day, item.start_period, item.room) for item in result.placements
+    )
+    assert found == expected
 
 
 def test_the_medium_instance_is_solved_within_ten_seconds():
