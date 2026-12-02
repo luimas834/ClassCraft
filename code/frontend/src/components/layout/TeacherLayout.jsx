@@ -4,10 +4,11 @@
 // routine, their own time off, and the department routine, which is the public
 // page and opens in a new tab.
 
-import { NavLink, Outlet } from 'react-router-dom'
 import { ExternalLink } from 'lucide-react'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 
 import UserMenu from './UserMenu.jsx'
+import { useAuth } from '../../auth/AuthProvider.jsx'
 import { cn } from '../../lib/cn.js'
 import { labels } from '../../lib/labels.js'
 
@@ -16,7 +17,10 @@ const TABS = [
   { to: '/teacher/availability', label: 'My availability' },
 ]
 
-export default function TeacherLayout({ user, onSignOut, onChangePassword }) {
+export default function TeacherLayout() {
+  const { user, signOut } = useAuth()
+  const navigate = useNavigate()
+
   return (
     <div className="min-h-screen bg-page">
       <header className="border-b border-border bg-surface px-4">
@@ -26,7 +30,11 @@ export default function TeacherLayout({ user, onSignOut, onChangePassword }) {
             {labels.departmentShort} · {labels.semester}
           </p>
           <div className="ml-auto">
-            <UserMenu user={user} onChangePassword={onChangePassword} onSignOut={onSignOut} />
+            <UserMenu
+              user={user}
+              onChangePassword={() => navigate('/account/password')}
+              onSignOut={signOut}
+            />
           </div>
         </div>
 

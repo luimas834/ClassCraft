@@ -34,17 +34,20 @@ export default function UserMenu({ user, onChangePassword, onSignOut }) {
           <p className="text-body font-medium text-text">{name}</p>
           {user && <p className="text-detail text-muted">{ROLE_WORDS[user.role] ?? user.role}</p>}
         </div>
-        <MenuItem>
-          {({ focus }) => (
-            <button
-              type="button"
-              onClick={onChangePassword}
-              className={cn('block w-full px-3 py-2 text-left text-body', focus && 'bg-page')}
-            >
-              Change password
-            </button>
-          )}
-        </MenuItem>
+        {/* Left out on the change-password page itself. */}
+        {onChangePassword && (
+          <MenuItem>
+            {({ focus }) => (
+              <button
+                type="button"
+                onClick={onChangePassword}
+                className={cn('block w-full px-3 py-2 text-left text-body', focus && 'bg-page')}
+              >
+                Change password
+              </button>
+            )}
+          </MenuItem>
+        )}
         <MenuItem>
           {({ focus }) => (
             <button

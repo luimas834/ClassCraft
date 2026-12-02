@@ -9,10 +9,12 @@ import { Outlet, useNavigate } from 'react-router-dom'
 import Sidebar from './Sidebar.jsx'
 import TopBar from './TopBar.jsx'
 import Dialog from '../ui/Dialog.jsx'
+import { useAuth } from '../../auth/AuthProvider.jsx'
 
-export default function AppShell({ user, onSignOut }) {
+export default function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false)
   const navigate = useNavigate()
+  const { user, signOut } = useAuth()
 
   return (
     <div className="flex min-h-screen bg-page">
@@ -29,7 +31,7 @@ export default function AppShell({ user, onSignOut }) {
           user={user}
           onOpenMenu={() => setMenuOpen(true)}
           onChangePassword={() => navigate('/account/password')}
-          onSignOut={onSignOut}
+          onSignOut={signOut}
         />
         <main className="flex-1 p-4 lg:p-6">
           <Outlet />
