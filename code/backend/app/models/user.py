@@ -58,4 +58,8 @@ class User(Base):
 
     # Loaded with the account, because the Users screen always names the
     # teacher behind a teacher account.
-    teacher: Mapped["Teacher | None"] = relationship(lazy="joined")
+    #
+    # Two foreign keys join these tables: this one, and the
+    # teachers.availability_submitted_by column that records who filled the
+    # availability in. foreign_keys says which of the two this is.
+    teacher: Mapped["Teacher | None"] = relationship(lazy="joined", foreign_keys=[teacher_id])
