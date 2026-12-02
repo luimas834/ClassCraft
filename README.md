@@ -67,8 +67,9 @@ file.
    ```
 
 6. When you see `Application startup complete`, open <http://localhost:5173> in a browser. The page
-   shows **ClassCraft** and **API: ok**. The API documentation, which FastAPI writes by itself, is at
-   <http://localhost:8000/docs>.
+   shows the department header and **Coming soon: SCR-01 Public routine**; the routine itself is
+   drawn there in a later iteration. Sign in at <http://localhost:5173/login>. The API
+   documentation, which FastAPI writes by itself, is at <http://localhost:8000/docs>.
 7. To stop: press `Ctrl+C` in the terminal, or run `docker compose down` in another terminal. Your
    data is kept.
 8. To start again later: `docker compose up`. You only need `--build` again when the dependencies

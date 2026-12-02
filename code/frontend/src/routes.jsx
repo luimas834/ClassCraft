@@ -1,0 +1,63 @@
+// Which page belongs to which address.
+//
+// Every route of Part 7.3 is here. A screen that is not built yet shows the
+// Placeholder page with its screen number, so the menu is never a dead end.
+
+import AppShell from './components/layout/AppShell.jsx'
+import PublicLayout from './components/layout/PublicLayout.jsx'
+import TeacherLayout from './components/layout/TeacherLayout.jsx'
+import ComponentsPage from './features/dev/ComponentsPage.jsx'
+import Placeholder from './features/placeholder/Placeholder.jsx'
+
+// Saves writing the same two lines for every screen that is still to come.
+function soon(screen, name) {
+  return { element: <Placeholder screen={screen} name={name} /> }
+}
+
+export const routes = [
+  {
+    element: <PublicLayout />,
+    children: [{ index: true, ...soon('SCR-01', 'Public routine') }],
+  },
+  { path: '/login', ...soon('SCR-02', 'Sign in') },
+  { path: '/account/password', ...soon('SCR-03', 'Change password') },
+  {
+    path: '/app',
+    element: <AppShell />,
+    children: [
+      { index: true, ...soon('SCR-10', 'Dashboard') },
+      { path: 'data/teachers', ...soon('SCR-11', 'Teachers') },
+      { path: 'data/rooms', ...soon('SCR-12', 'Rooms') },
+      { path: 'data/classes', ...soon('SCR-13', 'Classes') },
+      { path: 'data/courses', ...soon('SCR-14', 'Courses') },
+      { path: 'data/lessons', ...soon('SCR-15', 'Lessons') },
+      { path: 'data/grid', ...soon('SCR-16', 'Period grid') },
+      { path: 'data/time-off', ...soon('SCR-17', 'Time off') },
+      { path: 'import', ...soon('SCR-18', 'Import') },
+      { path: 'rules', ...soon('SCR-19', 'Rules') },
+      { path: 'generate', ...soon('SCR-20', 'Generate') },
+      { path: 'jobs/:jobId/conflicts', ...soon('SCR-21', 'Why is it impossible?') },
+      { path: 'routines', ...soon('SCR-23', 'Routines') },
+      { path: 'routines/compare', ...soon('SCR-24', 'Compare versions') },
+      { path: 'routines/:id', ...soon('SCR-22', 'Routine editor') },
+      { path: 'repair', ...soon('SCR-25', 'Repair') },
+      { path: 'repair/:jobId', ...soon('SCR-26', 'Repair result') },
+      { path: 'users', ...soon('SCR-27', 'Users') },
+      { path: 'settings', ...soon('SCR-28', 'Settings') },
+      { path: 'activity', ...soon('SCR-29', 'Activity') },
+    ],
+  },
+  {
+    path: '/teacher',
+    element: <TeacherLayout />,
+    children: [
+      { index: true, ...soon('SCR-30', 'My routine') },
+      { path: 'availability', ...soon('SCR-31', 'My availability') },
+    ],
+  },
+  // The component gallery is a tool for us, not a page of the app, so it is
+  // added only when Vite is running in development.
+  ...(import.meta.env.DEV ? [{ path: '/dev/components', element: <ComponentsPage /> }] : []),
+  // Anything else: an address that does not exist.
+  { path: '*', ...soon('SCR-04', 'Page not found') },
+]
