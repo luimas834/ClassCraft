@@ -1,12 +1,9 @@
 // Asks the backend whether it and the database are healthy.
-// Components never call the server by themselves; they use this file.
+// Components never call the server by themselves; they use this file, which
+// goes through the one client in client.js.
 
-export async function getHealth() {
-  const response = await fetch('/api/v1/health')
+import { api } from './client.js'
 
-  if (!response.ok) {
-    throw new Error(`The API answered ${response.status}`)
-  }
-
-  return response.json()
+export function getHealth() {
+  return api.get('/health')
 }
