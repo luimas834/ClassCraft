@@ -1,3 +1,33 @@
+/* The one stylesheet of the app.
+   It loads Inter, turns Tailwind on, and sets the few rules that belong to the
+   whole page rather than to a component. */
+
+/* Only the weights Part 7.1 names: 400 body, 500 labels, 600 titles. */
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html {
+    /* 14 px is the body size, so every rem below is counted from it. */
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  }
+
+  body {
+    @apply bg-page text-body text-text;
+  }
+
+  /* Times and counts line up in a column when every digit is the same width. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Part 7.1: focus is always a 2 px brand ring, never removed. */
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand-600 ring-offset-2;
+  }
+}
