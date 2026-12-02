@@ -7,7 +7,9 @@
 CLAUDE.md
 ROADMAP.md
 *.local.md
-scripts/
+# Helper scripts stay out, except the benchmark, whose numbers go into /doc.
+scripts/*
+!scripts/benchmark.py
 doc/session-notes/
 
 # Python
