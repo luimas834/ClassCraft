@@ -7,6 +7,7 @@ afterwards, so tests cannot see each other's rows.
 """
 
 from collections.abc import Iterator
+from datetime import time
 from pathlib import Path
 
 import pytest
@@ -20,7 +21,7 @@ from alembic.config import Config
 from app.config import settings
 from app.deps import get_db
 from app.main import app
-from app.models import Room, RoomGroup, Teacher, User
+from app.models import Course, Day, Division, Group, Klass, Period, Room, RoomGroup, Teacher, User
 from app.security import hash_password
 
 BACKEND_DIR = Path(__file__).parents[1]
@@ -212,6 +213,95 @@ def make_room(db: Session):
         db.add(room)
         db.flush()
         return room
+
+    return build
+
+
+@pytest.fixture()
+def make_day(db: Session):
+    """Build one day of the week."""
+
+    def build(
+        name: str = "Monday",
+        short_name: str = "Mon",
+        sort_order: int = 1,
+        is_active: bool = True,
+    ) -> Day:
+        day = Day(name=name, short_name=short_name, sort_order=sort_order, is_active=is_active)
+        db.add(day)
+        db.flush()
+        return day
+
+    return build
+
+
+@pytest.fixture()
+def make_period(db: Session):
+    """Build one teaching period."""
+
+    def build(
+        number: int = 1,
+        start_time: time = time(8, 0),
+        end_time: time = time(9, 15),
+        starts_block: bool = True,
+        break_after: bool = False,
+    ) -> Period:
+        period = Period(
+            number=number,
+            start_time=start_time,
+            end_time=end_time,
+            starts_block=starts_block,
+            break_after=break_after,
+        )
+        db.add(period)
+        db.flush()
+        return period
+
+    return build
+
+
+@pytest.fixture()
+def make_class(db: Session):
+    """Build a class, with the groups of one division when asked for."""
+
+    def build(
+        code: str = "CSE1-S1",
+        name: str = "First semester, section 1",
+        kind: str = "regular",
+        size: int | None = 60,
+        sort_order: int = 1,
+        groups: tuple[str, ...] = (),
+    ) -> Klass:
+        klass = Klass(code=code, name=name, kind=kind, size=size, sort_order=sort_order)
+        db.add(klass)
+        db.flush()
+        if groups:
+            division = Division(class_id=klass.id, name="Lab groups", sort_order=1)
+            db.add(division)
+            db.flush()
+            for group_name in groups:
+                db.add(Group(division_id=division.id, name=group_name, size=None))
+            db.flush()
+        db.refresh(klass)
+        return klass
+
+    return build
+
+
+@pytest.fixture()
+def make_course(db: Session):
+    """Build a course."""
+
+    def build(
+        code: str = "CSE 4105",
+        title: str | None = "Computer Networks",
+        kind: str = "theory",
+        colour: int | None = None,
+    ) -> Course:
+        course = Course(code=code, title=title, kind=kind, colour=colour)
+        db.add(course)
+        db.flush()
+        return course
 
     return build
 
