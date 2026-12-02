@@ -16,7 +16,8 @@ export const PAGE_SIZES = [25, 50, 100]
 /** Read and change the four list questions plus this screen's filters.
  *
  * `filters` is the list of filter names this screen offers, for example
- * ['is_external', 'is_active'].
+ * ['is_external', 'is_active']. Give it a constant defined outside the
+ * component: a fresh array on every drawing would restart the work below.
  */
 export function useListQuery({ filters = [], defaultSort } = {}) {
   const [params, setParams] = useSearchParams()
@@ -75,8 +76,7 @@ export function useListQuery({ filters = [], defaultSort } = {}) {
       }
     })
     return picked
-    // The filter names are fixed for a screen, so the joined text is enough.
-  }, [filters.join(','), params])
+  }, [filters, params])
 
   const setFilter = useCallback(
     (name, value) => change({ [name]: value, page: null }),
@@ -99,8 +99,7 @@ export function useListQuery({ filters = [], defaultSort } = {}) {
     })
     setTyped('')
     change(emptied)
-    // Same reason as above.
-  }, [change, filters.join(',')])
+  }, [change, filters])
 
   // "Clear filters" is only shown when there is something to clear.
   const isFiltered = Boolean(search) || Object.keys(chosenFilters).length > 0

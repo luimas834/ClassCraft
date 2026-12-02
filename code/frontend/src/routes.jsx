@@ -16,6 +16,7 @@ import ComponentsPage from './features/dev/ComponentsPage.jsx'
 import ErrorBoundary from './features/errors/ErrorBoundary.jsx'
 import { NotFoundPage } from './features/errors/ErrorPages.jsx'
 import Placeholder from './features/placeholder/Placeholder.jsx'
+import TeachersPage from './features/teachers/TeachersPage.jsx'
 
 // Saves writing the same two lines for every screen that is still to come.
 function soon(screen, name) {
@@ -58,7 +59,7 @@ export const routes = [
             element: <AppShell />,
             children: [
               { index: true, ...soon('SCR-10', 'Dashboard') },
-              { path: 'data/teachers', ...soon('SCR-11', 'Teachers') },
+              { path: 'data/teachers', element: <TeachersPage /> },
               { path: 'data/rooms', ...soon('SCR-12', 'Rooms') },
               { path: 'data/classes', ...soon('SCR-13', 'Classes') },
               { path: 'data/courses', ...soon('SCR-14', 'Courses') },
