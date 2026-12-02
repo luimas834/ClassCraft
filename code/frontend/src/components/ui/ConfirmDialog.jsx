@@ -3,6 +3,8 @@
 // button repeats the verb. Cancel holds the focus, so pressing Enter by
 // accident never deletes anything.
 
+import { useRef } from 'react'
+
 import Button from './Button.jsx'
 import Dialog from './Dialog.jsx'
 
@@ -16,17 +18,20 @@ export default function ConfirmDialog({
   confirmLoading = false,
   extraAction,
 }) {
+  const cancelButton = useRef(null)
+
   return (
     <Dialog
       open={open}
       onClose={onClose}
       title={title}
       width="small"
+      initialFocus={cancelButton}
       footer={
         <>
-          {/* autoFocus keeps Enter on Cancel; the red button is reached by Tab
-              or by clicking, never by habit. */}
-          <Button variant="secondary" onClick={onClose} autoFocus>
+          {/* The focus starts on Cancel, so the red button is reached by Tab
+              or by clicking, never by a habit press of Enter. */}
+          <Button ref={cancelButton} variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           {extraAction}

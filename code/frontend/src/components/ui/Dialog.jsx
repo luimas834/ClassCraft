@@ -26,10 +26,18 @@ export default function Dialog({
   description,
   footer,
   width = 'medium',
+  // Which element starts with the focus. A confirm dialog points this at
+  // Cancel so Enter can never trigger the red button.
+  initialFocus,
   children,
 }) {
   return (
-    <HeadlessDialog open={open} onClose={onClose} className="relative z-40">
+    <HeadlessDialog
+      open={open}
+      onClose={onClose}
+      initialFocus={initialFocus}
+      className="relative z-40"
+    >
       <DialogBackdrop className="fixed inset-0 bg-text/40" />
       <div className="fixed inset-0 flex items-center justify-center p-4">
         <DialogPanel

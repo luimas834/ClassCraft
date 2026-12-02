@@ -1,6 +1,8 @@
 // The one button of the app, in the four variants of Part 7.1.
 // A button that starts work shows a spinner and cannot be pressed twice.
 
+import { forwardRef } from 'react'
+
 import Spinner from './Spinner.jsx'
 import { cn } from '../../lib/cn.js'
 
@@ -12,20 +14,24 @@ const VARIANTS = {
   ghost: 'bg-transparent text-text border border-transparent hover:bg-page',
 }
 
-export default function Button({
-  variant = 'secondary',
-  type = 'button',
-  loading = false,
-  loadingLabel,
-  icon: Icon,
-  disabled = false,
-  fullWidth = false,
-  className,
-  children,
-  ...rest
-}) {
+const Button = forwardRef(function Button(
+  {
+    variant = 'secondary',
+    type = 'button',
+    loading = false,
+    loadingLabel,
+    icon: Icon,
+    disabled = false,
+    fullWidth = false,
+    className,
+    children,
+    ...rest
+  },
+  ref,
+) {
   return (
     <button
+      ref={ref}
       type={type}
       // A loading button is disabled, so one click cannot become two saves.
       disabled={disabled || loading}
@@ -42,4 +48,6 @@ export default function Button({
       {loading && loadingLabel ? loadingLabel : children}
     </button>
   )
-}
+})
+
+export default Button
