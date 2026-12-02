@@ -2,7 +2,8 @@
 # Each one is a single docker compose line, so it also works by hand.
 # More commands (migrations, the worker, seed data) arrive with later iterations.
 
-.PHONY: up down logs psql shell migrate migration lint test test-backend test-solver test-frontend
+.PHONY: up down logs psql shell migrate migration lint test test-backend test-solver \
+        test-frontend benchmark
 
 # Start the database, the backend and the frontend in the background.
 up:
@@ -54,3 +55,9 @@ test-solver:
 
 test-frontend:
 	docker compose run --rm --no-deps frontend npm test
+
+# Measure the solver on the three test instances and print one line each. The
+# script lives outside the backend folder, so it is mounted in next to the code.
+benchmark:
+	docker compose run --rm --no-deps \
+		-v "$(CURDIR)/scripts:/scripts:ro" backend python /scripts/benchmark.py
