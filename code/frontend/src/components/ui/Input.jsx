@@ -1,7 +1,7 @@
 // A one-line text box with its label, hint and error message.
 // The eye button for a password lives here too, so no screen builds its own.
 
-import { useState } from 'react'
+import { forwardRef, useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 
 import Field from './Field.jsx'
@@ -11,16 +11,13 @@ export const inputClasses =
   'h-control w-full rounded-control border bg-surface px-3 text-body text-text ' +
   'placeholder:text-muted disabled:cursor-not-allowed disabled:bg-page'
 
-export default function Input({
-  id,
-  label,
-  type = 'text',
-  required = false,
-  hint,
-  error,
-  className,
-  ...rest
-}) {
+// forwardRef matters here: React Hook Form hands every field a ref and reads
+// the typed value through it. A plain function component would drop that ref
+// and the form would never see what was typed.
+const Input = forwardRef(function Input(
+  { id, label, type = 'text', required = false, hint, error, className, ...rest },
+  ref,
+) {
   const [shown, setShown] = useState(false)
   const isPassword = type === 'password'
 
@@ -29,6 +26,7 @@ export default function Input({
       {({ hintId, errorId }) => (
         <div className="relative">
           <input
+            ref={ref}
             id={id}
             // The eye button turns the password into plain text and back.
             type={isPassword && shown ? 'text' : type}
@@ -58,4 +56,6 @@ export default function Input({
       )}
     </Field>
   )
-}
+})
+
+export default Input

@@ -2,25 +2,23 @@
 // Input. The options are given as {value, label} so a screen passes data, not
 // markup.
 
+import { forwardRef } from 'react'
+
 import Field from './Field.jsx'
 import { inputClasses } from './Input.jsx'
 import { cn } from '../../lib/cn.js'
 
-export default function Select({
-  id,
-  label,
-  options,
-  required = false,
-  hint,
-  error,
-  placeholder,
-  className,
-  ...rest
-}) {
+// Like Input, this passes the ref through so React Hook Form can read the
+// chosen value.
+const Select = forwardRef(function Select(
+  { id, label, options, required = false, hint, error, placeholder, className, ...rest },
+  ref,
+) {
   return (
     <Field id={id} label={label} required={required} hint={hint} error={error}>
       {({ hintId, errorId }) => (
         <select
+          ref={ref}
           id={id}
           required={required}
           aria-invalid={error ? 'true' : undefined}
@@ -38,4 +36,6 @@ export default function Select({
       )}
     </Field>
   )
-}
+})
+
+export default Select
