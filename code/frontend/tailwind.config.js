@@ -2,24 +2,10 @@
  *  Only these names may appear in a className; no hex colour in a component.
  */
 
-// The twelve course card colours. A card uses a pastel background with a
-// darker left border, so two courses next to each other stay apart.
-export const courseColours = [
-  { background: '#DBEAFE', border: '#3B82F6' },
-  { background: '#DCFCE7', border: '#22C55E' },
-  { background: '#FEF3C7', border: '#F59E0B' },
-  { background: '#FFE4E6', border: '#F43F5E' },
-  { background: '#EDE9FE', border: '#8B5CF6' },
-  { background: '#CFFAFE', border: '#06B6D4' },
-  { background: '#FFEDD5', border: '#F97316' },
-  { background: '#ECFCCB', border: '#84CC16' },
-  { background: '#FCE7F3', border: '#EC4899' },
-  { background: '#CCFBF1', border: '#14B8A6' },
-  { background: '#E0E7FF', border: '#6366F1' },
-  { background: '#E7E5E4', border: '#78716C' },
-]
+import { courseColours } from './src/lib/colours.js'
 
-// Turns the list above into course-0-bg, course-0-border, course-1-bg, …
+// Turns the palette into course-0-bg, course-0-border, course-1-bg, … so a
+// card can be painted with a class name instead of a style.
 function courseColourTokens() {
   const tokens = {}
   courseColours.forEach((colour, index) => {
