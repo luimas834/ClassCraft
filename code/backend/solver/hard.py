@@ -139,9 +139,7 @@ def _sets_that_clash(
         sets.add(base | frozenset(card_ids))
 
     division_of = {
-        group.id: division.id
-        for division in student_class.divisions
-        for group in division.groups
+        group.id: division.id for division in student_class.divisions for group in division.groups
     }
     for first, second in combinations(sorted(by_group), 2):
         left = division_of.get(first)

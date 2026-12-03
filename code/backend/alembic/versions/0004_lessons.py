@@ -81,15 +81,9 @@ def upgrade() -> None:
             "note is null or char_length(note) <= 300",
             name="lessons_note_length",
         ),
-        sa.ForeignKeyConstraint(
-            ["course_id"], ["courses.id"], ondelete="RESTRICT"
-        ),
-        sa.ForeignKeyConstraint(
-            ["room_group_id"], ["room_groups.id"], ondelete="RESTRICT"
-        ),
-        sa.ForeignKeyConstraint(
-            ["fixed_room_id"], ["rooms.id"], ondelete="RESTRICT"
-        ),
+        sa.ForeignKeyConstraint(["course_id"], ["courses.id"], ondelete="RESTRICT"),
+        sa.ForeignKeyConstraint(["room_group_id"], ["room_groups.id"], ondelete="RESTRICT"),
+        sa.ForeignKeyConstraint(["fixed_room_id"], ["rooms.id"], ondelete="RESTRICT"),
     )
     op.create_index("ix_lessons_course_id", "lessons", ["course_id"])
 
@@ -97,12 +91,8 @@ def upgrade() -> None:
         "lesson_teachers",
         sa.Column("lesson_id", sa.Integer(), nullable=False),
         sa.Column("teacher_id", sa.Integer(), nullable=False),
-        sa.ForeignKeyConstraint(
-            ["lesson_id"], ["lessons.id"], ondelete="CASCADE"
-        ),
-        sa.ForeignKeyConstraint(
-            ["teacher_id"], ["teachers.id"], ondelete="RESTRICT"
-        ),
+        sa.ForeignKeyConstraint(["lesson_id"], ["lessons.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["teacher_id"], ["teachers.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("lesson_id", "teacher_id"),
     )
 
@@ -112,15 +102,9 @@ def upgrade() -> None:
         sa.Column("lesson_id", sa.Integer(), nullable=False),
         sa.Column("class_id", sa.Integer(), nullable=False),
         sa.Column("group_id", sa.Integer()),
-        sa.ForeignKeyConstraint(
-            ["lesson_id"], ["lessons.id"], ondelete="CASCADE"
-        ),
-        sa.ForeignKeyConstraint(
-            ["class_id"], ["classes.id"], ondelete="RESTRICT"
-        ),
-        sa.ForeignKeyConstraint(
-            ["group_id"], ["groups.id"], ondelete="RESTRICT"
-        ),
+        sa.ForeignKeyConstraint(["lesson_id"], ["lessons.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["class_id"], ["classes.id"], ondelete="RESTRICT"),
+        sa.ForeignKeyConstraint(["group_id"], ["groups.id"], ondelete="RESTRICT"),
         sa.UniqueConstraint(
             "lesson_id",
             "class_id",
@@ -128,9 +112,7 @@ def upgrade() -> None:
             name="lesson_audiences_lesson_class_group_key",
         ),
     )
-    op.create_index(
-        "ix_lesson_audiences_class_id", "lesson_audiences", ["class_id"]
-    )
+    op.create_index("ix_lesson_audiences_class_id", "lesson_audiences", ["class_id"])
     op.create_table(
         "cards",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -148,15 +130,9 @@ def upgrade() -> None:
             "fixed_reason is null or fixed_reason in ('external', 'committee')",
             name="cards_fixed_reason_allowed",
         ),
-        sa.ForeignKeyConstraint(
-            ["lesson_id"], ["lessons.id"], ondelete="CASCADE"
-        ),
-        sa.ForeignKeyConstraint(
-            ["fixed_day_id"], ["days.id"], ondelete="RESTRICT"
-        ),
-        sa.ForeignKeyConstraint(
-            ["fixed_period_id"], ["periods.id"], ondelete="RESTRICT"
-        ),
+        sa.ForeignKeyConstraint(["lesson_id"], ["lessons.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["fixed_day_id"], ["days.id"], ondelete="RESTRICT"),
+        sa.ForeignKeyConstraint(["fixed_period_id"], ["periods.id"], ondelete="RESTRICT"),
         sa.UniqueConstraint("lesson_id", "ordinal", name="cards_lesson_ordinal_key"),
     )
 
@@ -186,17 +162,11 @@ def upgrade() -> None:
             "reason is null or char_length(reason) <= 100",
             name="time_off_reason_length",
         ),
-        sa.ForeignKeyConstraint(
-            ["teacher_id"], ["teachers.id"], ondelete="CASCADE"
-        ),
+        sa.ForeignKeyConstraint(["teacher_id"], ["teachers.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["room_id"], ["rooms.id"], ondelete="CASCADE"),
-        sa.ForeignKeyConstraint(
-            ["class_id"], ["classes.id"], ondelete="CASCADE"
-        ),
+        sa.ForeignKeyConstraint(["class_id"], ["classes.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["day_id"], ["days.id"], ondelete="RESTRICT"),
-        sa.ForeignKeyConstraint(
-            ["period_id"], ["periods.id"], ondelete="RESTRICT"
-        ),
+        sa.ForeignKeyConstraint(["period_id"], ["periods.id"], ondelete="RESTRICT"),
     )
     for owner in ("teacher", "room", "class"):
         op.create_index(
