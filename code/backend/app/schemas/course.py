@@ -115,5 +115,6 @@ class CourseOut(BaseModel):
     kind: str
     colour: int | None
 
-    # Lessons arrive in IT-18; until then this is honestly zero.
+    # The router fills this total from the lesson tables.
     lesson_count: int = 0
+    periods_per_week: int = 0
