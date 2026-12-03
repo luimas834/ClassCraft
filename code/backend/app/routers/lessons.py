@@ -64,8 +64,7 @@ def _block_start_periods(db: Session, length: int) -> list[int]:
 
         block = periods[index : index + length]
         is_consecutive = all(
-            block[offset + 1].number == block[offset].number + 1
-            and not block[offset].break_after
+            block[offset + 1].number == block[offset].number + 1 and not block[offset].break_after
             for offset in range(length - 1)
         )
         if is_consecutive:
@@ -79,9 +78,7 @@ def _validate(db: Session, body: LessonIn) -> None:
         raise errors.validation_error({"course_id": "Choose a course."})
     if not body.audiences:
         raise errors.validation_error({"audiences": "Choose at least one class."})
-    if body.length_periods > 1 and not _block_start_periods(
-        db, body.length_periods
-    ):
+    if body.length_periods > 1 and not _block_start_periods(db, body.length_periods):
         message = f"The period grid has no block of {body.length_periods} periods."
         raise errors.validation_error({"length_periods": message})
 
@@ -89,25 +86,17 @@ def _validate(db: Session, body: LessonIn) -> None:
         raise errors.validation_error({"teacher_ids": "A teacher is listed twice."})
     if body.teacher_ids:
         teacher_ids = set(
-            db.scalars(
-                select(Teacher.id).where(Teacher.id.in_(body.teacher_ids))
-            ).all()
+            db.scalars(select(Teacher.id).where(Teacher.id.in_(body.teacher_ids))).all()
         )
     else:
         teacher_ids = set()
     if teacher_ids != set(body.teacher_ids):
-        raise errors.validation_error(
-            {"teacher_ids": "Choose a teacher from the list."}
-        )
+        raise errors.validation_error({"teacher_ids": "Choose a teacher from the list."})
 
     class_ids = {audience.class_id for audience in body.audiences}
-    existing_class_ids = set(
-        db.scalars(select(Klass.id).where(Klass.id.in_(class_ids))).all()
-    )
+    existing_class_ids = set(db.scalars(select(Klass.id).where(Klass.id.in_(class_ids))).all())
     if existing_class_ids != class_ids:
-        raise errors.validation_error(
-            {"audiences": "Choose a class from the list."}
-        )
+        raise errors.validation_error({"audiences": "Choose a class from the list."})
 
     groups: dict[int, Group] = {}
     for index, audience in enumerate(body.audiences):
@@ -124,11 +113,7 @@ def _validate(db: Session, body: LessonIn) -> None:
         for other_index, right in enumerate(body.audiences[index + 1 :], start=index + 1):
             if left.class_id != right.class_id:
                 continue
-            if (
-                left.group_id is None
-                or right.group_id is None
-                or left.group_id == right.group_id
-            ):
+            if left.group_id is None or right.group_id is None or left.group_id == right.group_id:
                 raise errors.validation_error(
                     {f"audiences.{other_index}.class_id": "This class is listed twice."}
                 )
@@ -159,9 +144,7 @@ def _validate(db: Session, body: LessonIn) -> None:
         )
 
 
-def _output(
-    db: Session, lesson: Lesson, removed_placements: int = 0
-) -> dict[str, Any]:
+def _output(db: Session, lesson: Lesson, removed_placements: int = 0) -> dict[str, Any]:
     """Build the nested lesson shape documented in Part 6.6."""
     course = db.get(Course, lesson.course_id)
     teacher_links = db.scalars(
@@ -190,9 +173,7 @@ def _output(
             )
         )
 
-    cards = db.scalars(
-        select(Card).where(Card.lesson_id == lesson.id).order_by(Card.ordinal)
-    ).all()
+    cards = db.scalars(select(Card).where(Card.lesson_id == lesson.id).order_by(Card.ordinal)).all()
     room_group = db.get(RoomGroup, lesson.room_group_id) if lesson.room_group_id else None
     fixed_room = db.get(Room, lesson.fixed_room_id) if lesson.fixed_room_id else None
 
@@ -244,10 +225,7 @@ def _write_relations(db: Session, lesson: Lesson, body: LessonIn) -> None:
     db.flush()
 
     lesson.teachers.extend(
-        [
-            LessonTeacher(teacher_id=teacher_id)
-            for teacher_id in body.teacher_ids
-        ]
+        [LessonTeacher(teacher_id=teacher_id) for teacher_id in body.teacher_ids]
     )
     lesson.audiences.extend(
         [
@@ -285,13 +263,9 @@ def list_lessons(
     """Page lessons with the filters offered by the Lessons screen."""
     statement = select(Lesson).join(Course, Course.id == Lesson.course_id)
     if class_id is not None:
-        statement = statement.join(LessonAudience).where(
-            LessonAudience.class_id == class_id
-        )
+        statement = statement.join(LessonAudience).where(LessonAudience.class_id == class_id)
     if teacher_id is not None:
-        statement = statement.join(LessonTeacher).where(
-            LessonTeacher.teacher_id == teacher_id
-        )
+        statement = statement.join(LessonTeacher).where(LessonTeacher.teacher_id == teacher_id)
     if course_id is not None:
         statement = statement.where(Lesson.course_id == course_id)
     if room_group_id is not None:
@@ -321,16 +295,12 @@ def list_lessons(
 
 
 @router.get("/lessons/{lesson_id}")
-def read_lesson(
-    lesson_id: int, db: DbSession, committee: CommitteeUser
-) -> dict:
+def read_lesson(lesson_id: int, db: DbSession, committee: CommitteeUser) -> dict:
     return _output(db, _find_lesson(db, lesson_id))
 
 
 @router.post("/lessons", status_code=status.HTTP_201_CREATED)
-def create_lesson(
-    body: LessonIn, db: DbSession, committee: CommitteeUser
-) -> dict:
+def create_lesson(body: LessonIn, db: DbSession, committee: CommitteeUser) -> dict:
     _validate(db, body)
     values = body.model_dump(exclude={"teacher_ids", "audiences"})
     lesson = Lesson(**values)
@@ -388,9 +358,7 @@ def update_lesson(
 
 
 @router.delete("/lessons/{lesson_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_lesson(
-    lesson_id: int, db: DbSession, committee: CommitteeUser
-) -> None:
+def delete_lesson(lesson_id: int, db: DbSession, committee: CommitteeUser) -> None:
     lesson = _find_lesson(db, lesson_id)
     db.delete(lesson)
     log_activity(
@@ -405,9 +373,7 @@ def delete_lesson(
 
 
 @router.post("/lessons/{lesson_id}/confirm")
-def confirm_lesson(
-    lesson_id: int, db: DbSession, committee: CommitteeUser
-) -> dict:
+def confirm_lesson(lesson_id: int, db: DbSession, committee: CommitteeUser) -> dict:
     lesson = _find_lesson(db, lesson_id)
     lesson.needs_confirmation = None
     log_activity(
@@ -441,10 +407,7 @@ def fix_card(
     allowed_starts = _block_start_periods(db, lesson.length_periods)
     if period.number not in allowed_starts:
         allowed = ", ".join(str(number) for number in allowed_starts)
-        message = (
-            f"A {lesson.length_periods}-period lesson can start only at "
-            f"period {allowed}."
-        )
+        message = f"A {lesson.length_periods}-period lesson can start only at " f"period {allowed}."
         raise errors.validation_error({"period_id": message})
 
     card.fixed_day_id = body.day_id
@@ -469,9 +432,7 @@ def fix_card(
 
 
 @router.delete("/cards/{card_id}/fixed")
-def unfix_card(
-    card_id: int, db: DbSession, committee: CommitteeUser
-) -> dict:
+def unfix_card(card_id: int, db: DbSession, committee: CommitteeUser) -> dict:
     card = _find_card(db, card_id)
     card.fixed_day_id = None
     card.fixed_period_id = None

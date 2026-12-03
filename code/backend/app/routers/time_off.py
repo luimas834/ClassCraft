@@ -92,39 +92,26 @@ def replace_time_off(
     row = _owner(db, owner, id)
 
     if owner != "teacher" and any(cell.status == "preferred" for cell in body.cells):
-        raise errors.validation_error(
-            {"cells": "Preferred is available for teachers only."}
-        )
+        raise errors.validation_error({"cells": "Preferred is available for teachers only."})
 
     seen: set[tuple[int, int]] = set()
     for index, cell in enumerate(body.cells):
         key = (cell.day_id, cell.period_id)
         if key in seen:
-            raise errors.validation_error(
-                {f"cells.{index}": "A period is listed twice."}
-            )
+            raise errors.validation_error({f"cells.{index}": "A period is listed twice."})
         seen.add(key)
 
         day = db.get(Day, cell.day_id)
         period = db.get(Period, cell.period_id)
         if day is None or not day.is_active:
-            raise errors.validation_error(
-                {f"cells.{index}.day_id": "Choose an active day."}
-            )
+            raise errors.validation_error({f"cells.{index}.day_id": "Choose an active day."})
         if period is None:
-            raise errors.validation_error(
-                {f"cells.{index}.period_id": "Choose a period."}
-            )
+            raise errors.validation_error({f"cells.{index}.period_id": "Choose a period."})
 
     column = OWNER_COLUMNS[owner]
     db.query(TimeOff).filter(column == id).delete(synchronize_session=False)
     owner_field = f"{owner}_id"
-    db.add_all(
-        [
-            TimeOff(**{owner_field: id, **cell.model_dump()})
-            for cell in body.cells
-        ]
-    )
+    db.add_all([TimeOff(**{owner_field: id, **cell.model_dump()}) for cell in body.cells])
     label = getattr(row, "code", getattr(row, "name", id))
     log_activity(
         db,
@@ -156,9 +143,7 @@ def time_off_summary(
         owner_id = row.id
         column = OWNER_COLUMNS[owner]
         statement = (
-            select(TimeOff.status, func.count())
-            .where(column == owner_id)
-            .group_by(TimeOff.status)
+            select(TimeOff.status, func.count()).where(column == owner_id).group_by(TimeOff.status)
         )
         counts = db.execute(statement).all()
         by_status = {status: count for status, count in counts}

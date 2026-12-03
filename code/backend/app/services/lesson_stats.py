@@ -14,15 +14,11 @@ def stats_for(db: Session, owner: str, owner_id: int) -> tuple[int, int]:
     )
 
     if owner == "teacher":
-        lesson_ids = select(LessonTeacher.lesson_id).where(
-            LessonTeacher.teacher_id == owner_id
-        )
+        lesson_ids = select(LessonTeacher.lesson_id).where(LessonTeacher.teacher_id == owner_id)
         statement = statement.where(Lesson.id.in_(lesson_ids))
     elif owner == "class":
         # A joint lesson may have several audience rows for the same class.
-        lesson_ids = select(LessonAudience.lesson_id).where(
-            LessonAudience.class_id == owner_id
-        )
+        lesson_ids = select(LessonAudience.lesson_id).where(LessonAudience.class_id == owner_id)
         statement = statement.where(Lesson.id.in_(lesson_ids))
     elif owner == "course":
         statement = statement.where(Lesson.course_id == owner_id)
@@ -34,8 +30,7 @@ def stats_for(db: Session, owner: str, owner_id: int) -> tuple[int, int]:
         condition = Lesson.fixed_room_id == owner_id
         if room.room_group_id is not None:
             condition = condition | (
-                (Lesson.room_mode == "group")
-                & (Lesson.room_group_id == room.room_group_id)
+                (Lesson.room_mode == "group") & (Lesson.room_group_id == room.room_group_id)
             )
         statement = statement.where(condition)
     elif owner == "room_group":

@@ -131,8 +131,7 @@ def update_group(
         lessons = stats_for(db, "room_group", group.id)[0]
         if rooms or lessons:
             message = (
-                f"This group still has {rooms} rooms and {lessons} lessons. "
-                "Remove them first."
+                f"This group still has {rooms} rooms and {lessons} lessons. " "Remove them first."
             )
             raise errors.validation_error({"kind": message})
 
@@ -245,15 +244,11 @@ def delete_room(room_id: int, db: DbSession, committee: CommitteeUser) -> None:
     """Remove a room unless a fixed lesson or sole group room still uses it."""
     room = find_room(db, room_id)
 
-    exact_statement = select(func.count()).select_from(Lesson).where(
-        Lesson.fixed_room_id == room.id
+    exact_statement = (
+        select(func.count()).select_from(Lesson).where(Lesson.fixed_room_id == room.id)
     )
     exact_lessons = db.scalar(exact_statement) or 0
-    group_lessons = (
-        stats_for(db, "room_group", room.room_group_id)[0]
-        if room.room_group_id
-        else 0
-    )
+    group_lessons = stats_for(db, "room_group", room.room_group_id)[0] if room.room_group_id else 0
     rooms_in_group = count_rooms(db, room.room_group_id) if room.room_group_id else 0
     if exact_lessons or (group_lessons and rooms_in_group <= 1):
         used = exact_lessons + (group_lessons if rooms_in_group <= 1 else 0)

@@ -18,9 +18,7 @@ def lesson_payload(
         "course_id": course.id,
         "teacher_ids": teachers if teachers is not None else [],
         "audiences": (
-            audiences
-            if audiences is not None
-            else [{"class_id": klass.id, "group_id": None}]
+            audiences if audiences is not None else [{"class_id": klass.id, "group_id": None}]
         ),
         "length_periods": length,
         "per_week": per_week,
@@ -52,9 +50,7 @@ def test_updating_per_week_adds_and_removes_highest_ordinals(
 ):
     course, klass = make_course(), make_class()
     sign_in()
-    created = client.post(
-        LESSONS, json=lesson_payload(course, klass, per_week=2)
-    ).json()
+    created = client.post(LESSONS, json=lesson_payload(course, klass, per_week=2)).json()
     lesson_id = created["id"]
 
     raised = client.put(
@@ -77,9 +73,7 @@ def test_lesson_requires_at_least_one_audience(
     course, klass = make_course(), make_class()
     sign_in()
 
-    response = client.post(
-        LESSONS, json=lesson_payload(course, klass, audiences=[])
-    )
+    response = client.post(LESSONS, json=lesson_payload(course, klass, audiences=[]))
 
     assert response.status_code == 422
     assert "audiences" in response.json()["error"]["fields"]
@@ -104,9 +98,7 @@ def test_a_group_must_belong_to_the_selected_class(
     assert response.status_code == 422
 
 
-def test_joint_lesson_can_target_two_classes(
-    client, committee, make_course, make_class, sign_in
-):
+def test_joint_lesson_can_target_two_classes(client, committee, make_course, make_class, sign_in):
     course = make_course()
     first = make_class()
     second = make_class(code="CSE1-S2")
@@ -204,9 +196,7 @@ def test_multi_period_lesson_needs_a_valid_block(
     assert "length_periods" in response.json()["error"]["fields"]
 
 
-def test_room_group_mode_requires_a_room_group(
-    client, committee, make_course, make_class, sign_in
-):
+def test_room_group_mode_requires_a_room_group(client, committee, make_course, make_class, sign_in):
     course, klass = make_course(), make_class()
     body = lesson_payload(course, klass)
     body["room_mode"] = "group"
@@ -218,13 +208,9 @@ def test_room_group_mode_requires_a_room_group(
     assert "room_group_id" in response.json()["error"]["fields"]
 
 
-def test_teacher_role_cannot_manage_lessons(
-    client, make_teacher, make_account, sign_in
-):
+def test_teacher_role_cannot_manage_lessons(client, make_teacher, make_account, sign_in):
     teacher = make_teacher()
-    make_account(
-        email="teacher@example.edu", role="teacher", teacher_id=teacher.id
-    )
+    make_account(email="teacher@example.edu", role="teacher", teacher_id=teacher.id)
     sign_in(email="teacher@example.edu")
 
     assert client.get(LESSONS).status_code == 403
@@ -324,9 +310,7 @@ def test_lesson_counts_and_period_totals_are_real(
 
     response = client.post(
         LESSONS,
-        json=lesson_payload(
-            course, klass, per_week=3, length=2, teachers=[teacher.id]
-        ),
+        json=lesson_payload(course, klass, per_week=3, length=2, teachers=[teacher.id]),
     )
     assert response.status_code == 201, response.text
 

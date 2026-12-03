@@ -27,9 +27,7 @@ class Lesson(Base):
     __table_args__ = (
         CheckConstraint("length_periods between 1 and 3", name="lessons_length_periods_range"),
         CheckConstraint("per_week between 1 and 10", name="lessons_per_week_range"),
-        CheckConstraint(
-            "week_pattern in ('all', 'A', 'B')", name="lessons_week_pattern_allowed"
-        ),
+        CheckConstraint("week_pattern in ('all', 'A', 'B')", name="lessons_week_pattern_allowed"),
         CheckConstraint(
             "room_mode in ('group', 'fixed', 'none')", name="lessons_room_mode_allowed"
         ),
@@ -66,12 +64,8 @@ class Lesson(Base):
     room_group_id: Mapped[int | None] = mapped_column(
         ForeignKey("room_groups.id", ondelete="RESTRICT")
     )
-    fixed_room_id: Mapped[int | None] = mapped_column(
-        ForeignKey("rooms.id", ondelete="RESTRICT")
-    )
-    allow_same_day: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default="false"
-    )
+    fixed_room_id: Mapped[int | None] = mapped_column(ForeignKey("rooms.id", ondelete="RESTRICT"))
+    allow_same_day: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     note: Mapped[str | None] = mapped_column(String(300))
     needs_confirmation: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
@@ -125,9 +119,7 @@ class LessonAudience(Base):
     class_id: Mapped[int] = mapped_column(
         ForeignKey("classes.id", ondelete="RESTRICT"), nullable=False
     )
-    group_id: Mapped[int | None] = mapped_column(
-        ForeignKey("groups.id", ondelete="RESTRICT")
-    )
+    group_id: Mapped[int | None] = mapped_column(ForeignKey("groups.id", ondelete="RESTRICT"))
 
 
 class Card(Base):
@@ -152,9 +144,7 @@ class Card(Base):
         ForeignKey("lessons.id", ondelete="CASCADE"), nullable=False
     )
     ordinal: Mapped[int] = mapped_column(SmallInteger, nullable=False)
-    fixed_day_id: Mapped[int | None] = mapped_column(
-        ForeignKey("days.id", ondelete="RESTRICT")
-    )
+    fixed_day_id: Mapped[int | None] = mapped_column(ForeignKey("days.id", ondelete="RESTRICT"))
     fixed_period_id: Mapped[int | None] = mapped_column(
         ForeignKey("periods.id", ondelete="RESTRICT")
     )

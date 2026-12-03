@@ -33,14 +33,10 @@ def test_time_off_put_replaces_cells_and_get_returns_them(
         ]
     }
 
-    response = client.put(
-        f"{TIME_OFF}?owner=teacher&id={teacher.id}", json=payload
-    )
+    response = client.put(f"{TIME_OFF}?owner=teacher&id={teacher.id}", json=payload)
 
     assert response.status_code == 200, response.text
-    saved = client.get(
-        f"{TIME_OFF}?owner=teacher&id={teacher.id}"
-    ).json()
+    saved = client.get(f"{TIME_OFF}?owner=teacher&id={teacher.id}").json()
     assert len(saved["cells"]) == 2
     assert {cell["status"] for cell in saved["cells"]} == {
         "unavailable",
@@ -93,9 +89,7 @@ def test_duplicate_cells_are_rejected_without_replacing_existing_grid(
             }
         ]
     }
-    saved = client.put(
-        f"{TIME_OFF}?owner=teacher&id={teacher.id}", json=valid
-    )
+    saved = client.put(f"{TIME_OFF}?owner=teacher&id={teacher.id}", json=valid)
     assert saved.status_code == 200
 
     response = client.put(
@@ -113,9 +107,7 @@ def test_teacher_role_cannot_manage_another_teachers_time_off(
 ):
     target = make_teacher(code="AA")
     own = make_teacher(code="BB")
-    make_account(
-        email="teacher@example.edu", role="teacher", teacher_id=own.id
-    )
+    make_account(email="teacher@example.edu", role="teacher", teacher_id=own.id)
     sign_in(email="teacher@example.edu")
 
     response = client.get(f"{TIME_OFF}?owner=teacher&id={target.id}")

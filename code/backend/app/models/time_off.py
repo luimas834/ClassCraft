@@ -15,9 +15,7 @@ class TimeOff(Base):
             "num_nonnulls(teacher_id, room_id, class_id) = 1",
             name="time_off_one_owner",
         ),
-        CheckConstraint(
-            "status in ('unavailable', 'preferred')", name="time_off_status_allowed"
-        ),
+        CheckConstraint("status in ('unavailable', 'preferred')", name="time_off_status_allowed"),
         CheckConstraint(
             "status <> 'preferred' or teacher_id is not null",
             name="time_off_preferred_teacher_only",
@@ -53,16 +51,10 @@ class TimeOff(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    teacher_id: Mapped[int | None] = mapped_column(
-        ForeignKey("teachers.id", ondelete="CASCADE")
-    )
+    teacher_id: Mapped[int | None] = mapped_column(ForeignKey("teachers.id", ondelete="CASCADE"))
     room_id: Mapped[int | None] = mapped_column(ForeignKey("rooms.id", ondelete="CASCADE"))
-    class_id: Mapped[int | None] = mapped_column(
-        ForeignKey("classes.id", ondelete="CASCADE")
-    )
-    day_id: Mapped[int] = mapped_column(
-        ForeignKey("days.id", ondelete="RESTRICT"), nullable=False
-    )
+    class_id: Mapped[int | None] = mapped_column(ForeignKey("classes.id", ondelete="CASCADE"))
+    day_id: Mapped[int] = mapped_column(ForeignKey("days.id", ondelete="RESTRICT"), nullable=False)
     period_id: Mapped[int] = mapped_column(
         ForeignKey("periods.id", ondelete="RESTRICT"), nullable=False
     )

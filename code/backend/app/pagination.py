@@ -94,4 +94,3 @@ def paginate(
         "page": query.page,
         "page_size": query.page_size,
     }
-
