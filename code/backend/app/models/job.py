@@ -33,8 +33,7 @@ class GenerationJob(Base):
             name="ck_generation_jobs_status",
         ),
         CheckConstraint(
-            "outcome IS NULL OR outcome IN "
-            "('optimal', 'feasible', 'infeasible', 'no_solution')",
+            "outcome IS NULL OR outcome IN " "('optimal', 'feasible', 'infeasible', 'no_solution')",
             name="ck_generation_jobs_outcome",
         ),
         CheckConstraint(
@@ -58,16 +57,10 @@ class GenerationJob(Base):
     status: Mapped[str] = mapped_column(Text, nullable=False)
     outcome: Mapped[str | None] = mapped_column(Text)
     time_limit_seconds: Mapped[int] = mapped_column(Integer, nullable=False)
-    base_version_id: Mapped[int | None] = mapped_column(
-        ForeignKey("routine_versions.id")
-    )
-    result_version_id: Mapped[int | None] = mapped_column(
-        ForeignKey("routine_versions.id")
-    )
+    base_version_id: Mapped[int | None] = mapped_column(ForeignKey("routine_versions.id"))
+    result_version_id: Mapped[int | None] = mapped_column(ForeignKey("routine_versions.id"))
     params: Mapped[dict] = mapped_column(JSONB, nullable=False)
-    progress: Mapped[dict] = mapped_column(
-        JSONB, nullable=False, server_default="'{}'::jsonb"
-    )
+    progress: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default="'{}'::jsonb")
     explanation: Mapped[dict | None] = mapped_column(JSON)
     repair_summary: Mapped[dict | None] = mapped_column(JSON)
     stop_mode: Mapped[str | None] = mapped_column(Text)

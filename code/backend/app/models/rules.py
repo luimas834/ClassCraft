@@ -16,8 +16,7 @@ class ConstraintSetting(Base):
     __table_args__ = (
         CheckConstraint("kind IN ('hard', 'soft')", name="ck_constraint_settings_kind"),
         CheckConstraint(
-            "(kind = 'hard' AND weight IS NULL) OR "
-            "(kind = 'soft' AND weight BETWEEN 0 AND 10)",
+            "(kind = 'hard' AND weight IS NULL) OR " "(kind = 'soft' AND weight BETWEEN 0 AND 10)",
             name="ck_constraint_settings_weight",
         ),
     )
@@ -26,9 +25,7 @@ class ConstraintSetting(Base):
     kind: Mapped[str] = mapped_column(Text, nullable=False)
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False)
     weight: Mapped[int | None] = mapped_column(SmallInteger)
-    params: Mapped[dict] = mapped_column(
-        JSONB, nullable=False, server_default="'{}'::jsonb"
-    )
+    params: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default="'{}'::jsonb")
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

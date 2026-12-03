@@ -41,9 +41,9 @@ def _version_output(version: RoutineVersion) -> dict[str, Any]:
 
 def _list_output(db: Session, version: RoutineVersion) -> dict[str, Any]:
     total_cards = db.scalar(select(func.count(Card.id))) or 0
-    placed_cards = db.scalar(
-        select(func.count(Placement.id)).where(Placement.version_id == version.id)
-    ) or 0
+    placed_cards = (
+        db.scalar(select(func.count(Placement.id)).where(Placement.version_id == version.id)) or 0
+    )
 
     output = _version_output(version)
     output["problems"] = 0
@@ -62,9 +62,7 @@ def list_routines(
 
     if routine_status is not None:
         if routine_status not in ("draft", "published", "archived"):
-            raise errors.validation_error(
-                {"status": "Choose draft, published or archived."}
-            )
+            raise errors.validation_error({"status": "Choose draft, published or archived."})
         statement = statement.where(RoutineVersion.status == routine_status)
 
     versions = db.scalars(

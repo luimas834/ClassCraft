@@ -38,18 +38,14 @@ def build(db: Session, version: RoutineVersion) -> dict:
     teachers = db.scalars(select(Teacher).order_by(Teacher.code)).all()
     rooms = db.scalars(select(Room).order_by(Room.name)).all()
 
-    divisions = db.scalars(
-        select(Division).order_by(Division.class_id, Division.sort_order)
-    ).all()
+    divisions = db.scalars(select(Division).order_by(Division.class_id, Division.sort_order)).all()
     groups = db.scalars(select(Group).order_by(Group.id)).all()
 
     groups_by_division = defaultdict(list)
     group_by_id = {}
 
     for group in groups:
-        groups_by_division[group.division_id].append(
-            {"id": group.id, "name": group.name}
-        )
+        groups_by_division[group.division_id].append({"id": group.id, "name": group.name})
         group_by_id[group.id] = group
 
     divisions_by_class = defaultdict(list)
@@ -81,16 +77,25 @@ def build(db: Session, version: RoutineVersion) -> dict:
 
     lesson_ids = {lesson.id for _, lesson, _ in card_rows}
 
-    lesson_teachers = db.scalars(
-        select(LessonTeacher).where(LessonTeacher.lesson_id.in_(lesson_ids))
-        .order_by(LessonTeacher.lesson_id, LessonTeacher.teacher_id)
-    ).all() if lesson_ids else []
+    lesson_teachers = (
+        db.scalars(
+            select(LessonTeacher)
+            .where(LessonTeacher.lesson_id.in_(lesson_ids))
+            .order_by(LessonTeacher.lesson_id, LessonTeacher.teacher_id)
+        ).all()
+        if lesson_ids
+        else []
+    )
 
-    lesson_audiences = db.scalars(
-        select(LessonAudience)
-        .where(LessonAudience.lesson_id.in_(lesson_ids))
-        .order_by(LessonAudience.lesson_id, LessonAudience.id)
-    ).all() if lesson_ids else []
+    lesson_audiences = (
+        db.scalars(
+            select(LessonAudience)
+            .where(LessonAudience.lesson_id.in_(lesson_ids))
+            .order_by(LessonAudience.lesson_id, LessonAudience.id)
+        ).all()
+        if lesson_ids
+        else []
+    )
 
     teachers_by_lesson = defaultdict(list)
     for assignment in lesson_teachers:
@@ -107,9 +112,7 @@ def build(db: Session, version: RoutineVersion) -> dict:
             }
         )
 
-    placements = db.scalars(
-        select(Placement).where(Placement.version_id == version.id)
-    ).all()
+    placements = db.scalars(select(Placement).where(Placement.version_id == version.id)).all()
     placements_by_card = {placement.card_id: placement for placement in placements}
 
     card_views = []
@@ -168,10 +171,7 @@ def build(db: Session, version: RoutineVersion) -> dict:
             "week_a": settings.week_a_label if settings else "Week A",
             "week_b": settings.week_b_label if settings else "Week B",
         },
-        "days": [
-            {"id": day.id, "name": day.name, "short_name": day.short_name}
-            for day in days
-        ],
+        "days": [{"id": day.id, "name": day.name, "short_name": day.short_name} for day in days],
         "periods": [
             {
                 "id": period.id,
@@ -185,8 +185,7 @@ def build(db: Session, version: RoutineVersion) -> dict:
         ],
         "classes": class_views,
         "teachers": [
-            {"id": teacher.id, "code": teacher.code, "name": teacher.name}
-            for teacher in teachers
+            {"id": teacher.id, "code": teacher.code, "name": teacher.name} for teacher in teachers
         ],
         "rooms": [
             {

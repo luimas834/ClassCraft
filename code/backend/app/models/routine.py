@@ -82,12 +82,8 @@ class Placement(Base):
     version_id: Mapped[int] = mapped_column(
         ForeignKey("routine_versions.id", ondelete="CASCADE"), nullable=False
     )
-    card_id: Mapped[int] = mapped_column(
-        ForeignKey("cards.id", ondelete="CASCADE"), nullable=False
-    )
+    card_id: Mapped[int] = mapped_column(ForeignKey("cards.id", ondelete="CASCADE"), nullable=False)
     day_id: Mapped[int] = mapped_column(ForeignKey("days.id"), nullable=False)
     period_id: Mapped[int] = mapped_column(ForeignKey("periods.id"), nullable=False)
     room_id: Mapped[int | None] = mapped_column(ForeignKey("rooms.id"))
-    is_locked: Mapped[bool] = mapped_column(
-        nullable=False, server_default="false"
-    )
+    is_locked: Mapped[bool] = mapped_column(nullable=False, server_default="false")

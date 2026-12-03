@@ -109,9 +109,7 @@ def test_copy_duplicates_placements_and_locks(
     assert copied.is_locked is True
 
 
-def test_deleting_published_routine_returns_409(
-    client: TestClient, db, committee, sign_in
-):
+def test_deleting_published_routine_returns_409(client: TestClient, db, committee, sign_in):
     published = RoutineVersion(
         name="Published routine",
         status="published",
@@ -173,5 +171,3 @@ def test_database_rejects_second_queued_job(db, committee):
         with db.begin_nested():
             db.add(second)
             db.flush()
-
-

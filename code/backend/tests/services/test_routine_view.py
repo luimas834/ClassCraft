@@ -37,10 +37,7 @@ def test_draft_view_includes_placed_and_unplaced_cards(
     db.add(lesson)
     db.flush()
 
-    cards = [
-        Card(lesson_id=lesson.id, ordinal=ordinal)
-        for ordinal in (1, 2, 3)
-    ]
+    cards = [Card(lesson_id=lesson.id, ordinal=ordinal) for ordinal in (1, 2, 3)]
     db.add_all(cards)
 
     version = RoutineVersion(
@@ -97,5 +94,3 @@ def test_draft_view_includes_placed_and_unplaced_cards(
 
     assert result["problems"] == []
     assert result["labels"]["institution"] == settings.institution_name
-
-

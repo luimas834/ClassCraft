@@ -45,8 +45,7 @@ def upgrade() -> None:
             name="ck_constraint_settings_kind",
         ),
         sa.CheckConstraint(
-            "(kind = 'hard' AND weight IS NULL) OR "
-            "(kind = 'soft' AND weight BETWEEN 0 AND 10)",
+            "(kind = 'hard' AND weight IS NULL) OR " "(kind = 'soft' AND weight BETWEEN 0 AND 10)",
             name="ck_constraint_settings_weight",
         ),
         sa.ForeignKeyConstraint(
@@ -62,9 +61,7 @@ def upgrade() -> None:
             sa.Integer(),
             nullable=False,
             unique=True,
-            server_default=sa.text(
-                "nextval('routine_version_number_seq'::regclass)"
-            ),
+            server_default=sa.text("nextval('routine_version_number_seq'::regclass)"),
         ),
         sa.Column("name", sa.Text(), nullable=False),
         sa.Column("status", sa.Text(), nullable=False),
@@ -166,8 +163,7 @@ def upgrade() -> None:
             name="ck_generation_jobs_status",
         ),
         sa.CheckConstraint(
-            "outcome IS NULL OR outcome IN "
-            "('optimal', 'feasible', 'infeasible', 'no_solution')",
+            "outcome IS NULL OR outcome IN " "('optimal', 'feasible', 'infeasible', 'no_solution')",
             name="ck_generation_jobs_outcome",
         ),
         sa.CheckConstraint(
@@ -232,18 +228,12 @@ def upgrade() -> None:
             name="fk_placements_card_id_cards",
             ondelete="CASCADE",
         ),
-        sa.ForeignKeyConstraint(
-            ["day_id"], ["days.id"], name="fk_placements_day_id_days"
-        ),
+        sa.ForeignKeyConstraint(["day_id"], ["days.id"], name="fk_placements_day_id_days"),
         sa.ForeignKeyConstraint(
             ["period_id"], ["periods.id"], name="fk_placements_period_id_periods"
         ),
-        sa.ForeignKeyConstraint(
-            ["room_id"], ["rooms.id"], name="fk_placements_room_id_rooms"
-        ),
-        sa.UniqueConstraint(
-            "version_id", "card_id", name="uq_placements_version_card"
-        ),
+        sa.ForeignKeyConstraint(["room_id"], ["rooms.id"], name="fk_placements_room_id_rooms"),
+        sa.UniqueConstraint("version_id", "card_id", name="uq_placements_version_card"),
     )
 
     op.create_index("ix_placements_version_id", "placements", ["version_id"])
@@ -300,4 +290,3 @@ def downgrade() -> None:
 
     op.drop_table("constraint_settings")
     op.execute("DROP SEQUENCE routine_version_number_seq")
-
