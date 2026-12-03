@@ -39,3 +39,14 @@ __all__ = [
     "TimeOff",
     "User",
 ]
+
+from app.models.job import GenerationJob
+from app.models.routine import Placement, RoutineVersion
+from app.models.rules import ConstraintSetting
+
+__all__ += [
+    "ConstraintSetting",
+    "GenerationJob",
+    "Placement",
+    "RoutineVersion",
+]
