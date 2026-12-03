@@ -14,6 +14,7 @@ from app.routers import (
     health,
     lessons,
     rooms,
+    routines,
     teachers,
     time_off,
     users,
@@ -39,4 +40,6 @@ app.include_router(grid.router, prefix=API_PREFIX)
 app.include_router(classes.router, prefix=API_PREFIX)
 app.include_router(courses.router, prefix=API_PREFIX)
 app.include_router(lessons.router, prefix=API_PREFIX)
+app.include_router(routines.router, prefix=API_PREFIX)
 app.include_router(time_off.router, prefix=API_PREFIX)
+
