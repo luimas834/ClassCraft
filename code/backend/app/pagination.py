@@ -82,7 +82,9 @@ def paginate(
     # The total counts every matching row, not only the ones on this page.
     total = db.scalar(select(func.count()).select_from(statement.subquery())) or 0
 
-    statement = _apply_sort(statement, query.sort, sortable)
+    if query.sort:
+        statement = statement.order_by(None)
+        statement = _apply_sort(statement, query.sort, sortable)
     offset = (query.page - 1) * query.page_size
     rows = db.scalars(statement.offset(offset).limit(query.page_size)).all()
 
@@ -92,3 +94,4 @@ def paginate(
         "page": query.page,
         "page_size": query.page_size,
     }
+
