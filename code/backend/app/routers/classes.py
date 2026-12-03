@@ -14,6 +14,7 @@ from app.deps import CommitteeUser, DbSession
 from app.models import Division, Group, Klass
 from app.pagination import Paging, paginate
 from app.schemas.klass import GROUP_NAME_TWICE, ClassIn, ClassOut, DivisionIn, GroupIn
+from app.services.lesson_stats import group_lesson_count, stats_for
 
 router = APIRouter(prefix="/classes", tags=["classes"])
 
@@ -31,13 +32,13 @@ SORTABLE = {
 
 
 def count_lessons(db: DbSession, class_id: int) -> int:
-    """How many lessons this class attends. Lessons arrive in IT-18."""
-    return 0
+    """How many lessons this class attends."""
+    return stats_for(db, "class", class_id)[0]
 
 
 def count_group_lessons(db: DbSession, group_id: int) -> int:
-    """How many lessons name this group. Lessons arrive in IT-18."""
-    return 0
+    """How many lessons explicitly target this group."""
+    return group_lesson_count(db, group_id)
 
 
 def find_class(db: DbSession, class_id: int) -> Klass:
@@ -153,6 +154,7 @@ def class_output(db: DbSession, klass: Klass) -> ClassOut:
     """Add the lesson count the screen shows next to the class."""
     row = ClassOut.model_validate(klass)
     row.lesson_count = count_lessons(db, klass.id)
+    row.periods_per_week = stats_for(db, "class", klass.id)[1]
     return row
 
 

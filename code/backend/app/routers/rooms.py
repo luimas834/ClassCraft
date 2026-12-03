@@ -10,9 +10,10 @@ from sqlalchemy import func, select
 from app import errors
 from app.audit import log_activity
 from app.deps import CommitteeUser, DbSession
-from app.models import Room, RoomGroup
+from app.models import Lesson, Room, RoomGroup
 from app.pagination import Paging, paginate
 from app.schemas.room import RoomGroupIn, RoomGroupOut, RoomIn, RoomOut, RoomUpdate
+from app.services.lesson_stats import stats_for
 
 rooms_router = APIRouter(prefix="/rooms", tags=["rooms"])
 groups_router = APIRouter(prefix="/room-groups", tags=["rooms"])
@@ -28,11 +29,8 @@ SORTABLE = {
 
 
 def count_lessons(db: DbSession, room_id: int) -> int:
-    """How many lessons use this room.
-
-    The lessons table arrives in IT-18, so the honest answer is zero for now.
-    """
-    return 0
+    """How many lessons may use this room (exact room or its group)."""
+    return stats_for(db, "room", room_id)[0]
 
 
 def find_room(db: DbSession, room_id: int) -> Room:
@@ -81,7 +79,7 @@ def check_group_matches(db: DbSession, group_id: int | None, kind: str) -> None:
 def room_output(db: DbSession, room: Room) -> RoomOut:
     """Add the lesson count the screen shows next to the room."""
     row = RoomOut.model_validate(room)
-    row.lesson_count = count_lessons(db, room.id)
+    row.lesson_count, row.periods_per_week = stats_for(db, "room", room.id)
     return row
 
 
@@ -130,10 +128,12 @@ def update_group(
     # Changing the type would leave the rooms inside it mismatched.
     if body.kind != group.kind:
         rooms = count_rooms(db, group.id)
-        if rooms:
-            raise errors.validation_error(
-                {"kind": f"This group still has {rooms} rooms. Move them out first."}
+        lessons = stats_for(db, "room_group", group.id)[0]
+        if rooms or lessons:
+            message = (
+                f"This group still has {rooms} rooms and {lessons} lessons. " "Remove them first."
             )
+            raise errors.validation_error({"kind": message})
 
     group.name = body.name
     group.kind = body.kind
@@ -158,8 +158,9 @@ def delete_group(group_id: int, db: DbSession, committee: CommitteeUser) -> None
     group = find_group(db, group_id)
 
     rooms = count_rooms(db, group.id)
-    if rooms:
-        raise errors.in_use(f"{group.name} still has {rooms} rooms and 0 lessons.")
+    lessons = stats_for(db, "room_group", group.id)[0]
+    if rooms or lessons:
+        raise errors.in_use(f"{group.name} still has {rooms} rooms and {lessons} lessons.")
 
     name = group.name
     db.delete(group)
@@ -192,6 +193,12 @@ def list_rooms(
     )
     page["items"] = [room_output(db, row) for row in page["items"]]
     return page
+
+
+@rooms_router.get("/{room_id}", response_model=RoomOut)
+def read_room(room_id: int, db: DbSession, committee: CommitteeUser) -> RoomOut:
+    """One room, including its lesson statistics."""
+    return room_output(db, find_room(db, room_id))
 
 
 @rooms_router.post("", response_model=RoomOut, status_code=status.HTTP_201_CREATED)
@@ -234,12 +241,18 @@ def update_room(room_id: int, body: RoomUpdate, db: DbSession, committee: Commit
 
 @rooms_router.delete("/{room_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_room(room_id: int, db: DbSession, committee: CommitteeUser) -> None:
-    """Remove a room, unless lessons still use it."""
+    """Remove a room unless a fixed lesson or sole group room still uses it."""
     room = find_room(db, room_id)
 
-    lessons = count_lessons(db, room.id)
-    if lessons:
-        raise errors.in_use(f"{room.name} is used by {lessons} lessons or placed cards.")
+    exact_statement = (
+        select(func.count()).select_from(Lesson).where(Lesson.fixed_room_id == room.id)
+    )
+    exact_lessons = db.scalar(exact_statement) or 0
+    group_lessons = stats_for(db, "room_group", room.room_group_id)[0] if room.room_group_id else 0
+    rooms_in_group = count_rooms(db, room.room_group_id) if room.room_group_id else 0
+    if exact_lessons or (group_lessons and rooms_in_group <= 1):
+        used = exact_lessons + (group_lessons if rooms_in_group <= 1 else 0)
+        raise errors.in_use(f"{room.name} is used by {used} lessons.")
 
     name = room.name
     db.delete(room)

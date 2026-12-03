@@ -13,6 +13,7 @@ from app.deps import CommitteeUser, DbSession
 from app.models import Course
 from app.pagination import Paging, paginate
 from app.schemas.course import CourseIn, CourseOut, CourseUpdate
+from app.services.lesson_stats import stats_for
 
 router = APIRouter(prefix="/courses", tags=["courses"])
 
@@ -26,8 +27,8 @@ SORTABLE = {
 
 
 def count_lessons(db: DbSession, course_id: int) -> int:
-    """How many lessons teach this course. Lessons arrive in IT-18."""
-    return 0
+    """How many lessons teach this course."""
+    return stats_for(db, "course", course_id)[0]
 
 
 def find_course(db: DbSession, course_id: int) -> Course:
@@ -49,7 +50,7 @@ def code_is_free(db: DbSession, code: str, besides: int | None = None) -> bool:
 def course_output(db: DbSession, course: Course) -> CourseOut:
     """Add the lesson count the screen shows next to the course."""
     row = CourseOut.model_validate(course)
-    row.lesson_count = count_lessons(db, course.id)
+    row.lesson_count, row.periods_per_week = stats_for(db, "course", course.id)
     return row
 
 
@@ -74,6 +75,12 @@ def list_courses(
     )
     page["items"] = [course_output(db, row) for row in page["items"]]
     return page
+
+
+@router.get("/{course_id}", response_model=CourseOut)
+def read_course(course_id: int, db: DbSession, committee: CommitteeUser) -> CourseOut:
+    """One course, including its lesson statistics."""
+    return course_output(db, find_course(db, course_id))
 
 
 @router.post("", response_model=CourseOut, status_code=status.HTTP_201_CREATED)

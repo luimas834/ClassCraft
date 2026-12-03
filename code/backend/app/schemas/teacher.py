@@ -99,7 +99,7 @@ class TeacherOut(BaseModel):
     is_active: bool
     availability_submitted_at: datetime | None
 
-    # Lessons arrive in IT-18; until then these are honestly zero.
+    # The router fills these totals from the lesson tables.
     lesson_count: int = 0
     periods_per_week: int = 0
     has_account: bool = False

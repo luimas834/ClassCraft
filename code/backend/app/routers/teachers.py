@@ -13,6 +13,7 @@ from app.deps import CommitteeUser, DbSession
 from app.models import Teacher, User
 from app.pagination import Paging, paginate
 from app.schemas.teacher import TeacherIn, TeacherOut, TeacherUpdate
+from app.services.lesson_stats import stats_for
 
 router = APIRouter(prefix="/teachers", tags=["teachers"])
 
@@ -31,12 +32,8 @@ def teachers_with_accounts() -> Select:
 
 
 def count_lessons(db: DbSession, teacher_id: int) -> int:
-    """How many lessons this teacher teaches.
-
-    The lessons table arrives in IT-18. Until then the honest answer is zero,
-    and the screens show "0 lessons" rather than a guess.
-    """
-    return 0
+    """How many lessons this teacher teaches."""
+    return stats_for(db, "teacher", teacher_id)[0]
 
 
 def find_teacher(db: DbSession, teacher_id: int) -> Teacher:
@@ -59,7 +56,7 @@ def to_output(db: DbSession, teacher: Teacher, account_ids: set[int]) -> Teacher
     """Add the facts the screen shows that are not columns of the row."""
     row = TeacherOut.model_validate(teacher)
     row.has_account = teacher.id in account_ids
-    row.lesson_count = count_lessons(db, teacher.id)
+    row.lesson_count, row.periods_per_week = stats_for(db, "teacher", teacher.id)
     return row
 
 
