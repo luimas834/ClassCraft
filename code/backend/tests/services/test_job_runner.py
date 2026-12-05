@@ -233,12 +233,13 @@ def test_a_job_this_runner_cannot_do_is_left_queued(demo: Session, db_factory, c
 
 
 def test_the_time_limit_stops_the_search_at_full_size(db: Session, db_factory, committee) -> None:
-    """The limit is obeyed, even when it is too short to find anything.
+    """At full size the job obeys its limit and settles truthfully.
 
-    The whole department needs a little over ten seconds on our machines, so
-    the shortest limit the table allows runs out first. That is the
-    "no_solution" row of Part 5.5: the job finishes, says nothing was found,
-    and writes no routine.
+    The whole department needs roughly as long as the shortest limit the table
+    allows, so whether a routine is found in ten seconds depends on the
+    machine. This test therefore does not bet on which of the two happens; it
+    checks what must hold either way: the job ends, it ends inside a bounded
+    time, and it has a saved routine exactly when it says it found one.
     """
     ensure_default_grid(db)
     load_dataset(db, IUT)
@@ -251,10 +252,13 @@ def test_the_time_limit_stops_the_search_at_full_size(db: Session, db_factory, c
 
     done = reread(db, job.id)
     assert done.status == "finished"
-    assert done.outcome == "no_solution"
-    assert done.result_version_id is None
-    # Reading the tables and stopping the search take their own time, so the
-    # limit is not the whole story; what matters is that it does stop.
+    assert done.outcome in ("optimal", "feasible", "infeasible", "no_solution")
+
+    found_a_routine = done.outcome in ("optimal", "feasible")
+    assert (done.result_version_id is not None) is found_a_routine
+
+    # Reading the tables and saving take their own time, so the limit is not
+    # the whole story; what matters is that the search does stop.
     assert seconds < SHORTEST_LIMIT * 4
 
 

@@ -5,7 +5,7 @@
 // tabs share one grid component, because the painting is the same for a
 // teacher, a room and a class.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import {
@@ -74,8 +74,11 @@ export default function TimeOffPage() {
   const save = useSaveTimeOff()
 
   const [typed, setTyped] = useState('')
-  const [cells, setCells] = useState({})
-  const [reason, setReason] = useState('')
+  // Null means "not touched yet", so what is shown is simply what is saved.
+  // Keeping the edit rather than a copy of the saved week means the grid is
+  // never drawn empty for one frame while a copy is being made.
+  const [painted, setPainted] = useState(null)
+  const [typedReason, setTypedReason] = useState(null)
   // Where the committee wanted to go before being asked about unsaved work.
   const [askingAbout, setAskingAbout] = useState(null)
   const [clearing, setClearing] = useState(false)
@@ -85,18 +88,6 @@ export default function TimeOffPage() {
   const periods = grid.data ? grid.data.periods : []
 
   const chosen = items.find((item) => String(item.id) === String(chosenId))
-
-  // The saved week is the starting point every time another item is opened.
-  useEffect(() => {
-    if (!saved.data) {
-      setCells({})
-      setReason('')
-      return
-    }
-    setCells(cellsToMap(saved.data.cells))
-    const withReason = saved.data.cells.find((cell) => cell.reason)
-    setReason(withReason ? withReason.reason : '')
-  }, [saved.data])
 
   const savedMap = useMemo(
     () => (saved.data ? cellsToMap(saved.data.cells) : {}),
@@ -111,14 +102,26 @@ export default function TimeOffPage() {
     return withReason ? withReason.reason : ''
   }, [saved.data])
 
+  // What the grid shows: the painting if there is any, otherwise the saved week.
+  const cells = painted ?? savedMap
+  const reason = typedReason ?? savedReason
+
   const changed =
-    JSON.stringify(cells) !== JSON.stringify(savedMap) || reason !== savedReason
+    (painted !== null && JSON.stringify(painted) !== JSON.stringify(savedMap)) ||
+    (typedReason !== null && typedReason !== savedReason)
+
+  function forget() {
+    setPainted(null)
+    setTypedReason(null)
+  }
 
   function goTo(nextOwner, nextId) {
     const next = new URLSearchParams()
     if (nextId) {
       next.set(QUERY_NAMES[nextOwner], String(nextId))
     }
+    // Another item means another week; nothing of this one is carried over.
+    forget()
     setOwner(nextOwner)
     setParams(next, { replace: true })
   }
@@ -138,6 +141,8 @@ export default function TimeOffPage() {
       id: Number(chosenId),
       cells: mapToCells(nextCells, owner === 'teacher' ? null : reason || null),
     })
+    // The saved week is now the shown week again.
+    forget()
     notify.done(said)
   }
 
@@ -211,7 +216,7 @@ export default function TimeOffPage() {
 
               <TimeOffGrid
                 value={cells}
-                onChange={setCells}
+                onChange={setPainted}
                 days={days}
                 periods={periods}
                 allowPreferred={owner === 'teacher'}
@@ -223,7 +228,7 @@ export default function TimeOffPage() {
                     id="time-off-reason"
                     label="Reason"
                     value={reason}
-                    onChange={(event) => setReason(event.target.value)}
+                    onChange={(event) => setTypedReason(event.target.value)}
                     error={reason.length > 100 ? 'Use at most 100 characters.' : null}
                   />
                 </div>
@@ -248,10 +253,7 @@ export default function TimeOffPage() {
                   <Button
                     variant="secondary"
                     disabled={!changed}
-                    onClick={() => {
-                      setCells(savedMap)
-                      setReason(savedReason)
-                    }}
+                    onClick={forget}
                   >
                     Discard changes
                   </Button>
@@ -290,7 +292,6 @@ export default function TimeOffPage() {
           open
           onClose={() => setClearing(false)}
           onConfirm={async () => {
-            setCells({})
             await write({}, 'Time off saved')
             setClearing(false)
           }}
