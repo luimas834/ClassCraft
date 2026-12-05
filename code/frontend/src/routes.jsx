@@ -21,6 +21,7 @@ import ErrorBoundary from './features/errors/ErrorBoundary.jsx'
 import { NotFoundPage } from './features/errors/ErrorPages.jsx'
 import Placeholder from './features/placeholder/Placeholder.jsx'
 import RoomsPage from './features/rooms/RoomsPage.jsx'
+import TimeOffPage from './features/timeoff/TimeOffPage.jsx'
 import TeachersPage from './features/teachers/TeachersPage.jsx'
 
 // Saves writing the same two lines for every screen that is still to come.
@@ -70,7 +71,7 @@ export const routes = [
               { path: 'data/courses', element: <CoursesPage /> },
               { path: 'data/lessons', element: <LessonsPage /> },
               { path: 'data/grid', element: <PeriodGridPage /> },
-              { path: 'data/time-off', ...soon('SCR-17', 'Time off') },
+              { path: 'data/time-off', element: <TimeOffPage /> },
               { path: 'import', ...soon('SCR-18', 'Import') },
               { path: 'rules', ...soon('SCR-19', 'Rules') },
               { path: 'generate', ...soon('SCR-20', 'Generate') },
