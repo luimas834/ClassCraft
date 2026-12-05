@@ -22,6 +22,7 @@ from app.models import (
     Teacher,
 )
 from app.models.routine import RoutineVersion
+from app.services.problem_builder import problems_of
 
 
 def build(db: Session, version: RoutineVersion) -> dict:
@@ -197,5 +198,7 @@ def build(db: Session, version: RoutineVersion) -> dict:
             for room in rooms
         ],
         "cards": card_views,
-        "problems": [],
+        # A draft is checked by the independent validator every time it is
+        # read, so the screen never shows a clash the backend has not seen.
+        "problems": problems_of(db, version),
     }

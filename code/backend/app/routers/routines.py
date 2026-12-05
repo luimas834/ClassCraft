@@ -3,14 +3,15 @@
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, status
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import errors
 from app.audit import log_activity
 from app.deps import CommitteeUser, DbSession
-from app.models import Card, Placement, RoutineVersion
+from app.models import Placement, RoutineVersion
 from app.schemas.routine import RoutineCreate, RoutinePatch
+from app.services.problem_builder import problems_of, unplaced_count
 from app.services.routine_view import build
 
 router = APIRouter(tags=["routines"])
@@ -40,14 +41,11 @@ def _version_output(version: RoutineVersion) -> dict[str, Any]:
 
 
 def _list_output(db: Session, version: RoutineVersion) -> dict[str, Any]:
-    total_cards = db.scalar(select(func.count(Card.id))) or 0
-    placed_cards = (
-        db.scalar(select(func.count(Placement.id)).where(Placement.version_id == version.id)) or 0
-    )
-
     output = _version_output(version)
-    output["problems"] = 0
-    output["unplaced"] = max(0, total_cards - placed_cards)
+    # Two numbers the Routines list shows next to every version: how many
+    # rules it breaks, and how many cards still have no slot.
+    output["problems"] = len(problems_of(db, version))
+    output["unplaced"] = unplaced_count(db, version.id)
     return output
 
 
