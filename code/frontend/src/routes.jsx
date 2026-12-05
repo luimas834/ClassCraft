@@ -15,6 +15,7 @@ import SignInPage from './features/auth/SignInPage.jsx'
 import ClassesPage from './features/classes/ClassesPage.jsx'
 import CoursesPage from './features/courses/CoursesPage.jsx'
 import PeriodGridPage from './features/grid/PeriodGridPage.jsx'
+import LessonsPage from './features/lessons/LessonsPage.jsx'
 import ComponentsPage from './features/dev/ComponentsPage.jsx'
 import ErrorBoundary from './features/errors/ErrorBoundary.jsx'
 import { NotFoundPage } from './features/errors/ErrorPages.jsx'
@@ -67,7 +68,7 @@ export const routes = [
               { path: 'data/rooms', element: <RoomsPage /> },
               { path: 'data/classes', element: <ClassesPage /> },
               { path: 'data/courses', element: <CoursesPage /> },
-              { path: 'data/lessons', ...soon('SCR-15', 'Lessons') },
+              { path: 'data/lessons', element: <LessonsPage /> },
               { path: 'data/grid', element: <PeriodGridPage /> },
               { path: 'data/time-off', ...soon('SCR-17', 'Time off') },
               { path: 'import', ...soon('SCR-18', 'Import') },
