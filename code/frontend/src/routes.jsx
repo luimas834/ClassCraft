@@ -12,7 +12,9 @@ import PublicLayout from './components/layout/PublicLayout.jsx'
 import TeacherLayout from './components/layout/TeacherLayout.jsx'
 import ChangePasswordPage from './features/auth/ChangePasswordPage.jsx'
 import SignInPage from './features/auth/SignInPage.jsx'
+import ClassesPage from './features/classes/ClassesPage.jsx'
 import CoursesPage from './features/courses/CoursesPage.jsx'
+import PeriodGridPage from './features/grid/PeriodGridPage.jsx'
 import ComponentsPage from './features/dev/ComponentsPage.jsx'
 import ErrorBoundary from './features/errors/ErrorBoundary.jsx'
 import { NotFoundPage } from './features/errors/ErrorPages.jsx'
@@ -63,10 +65,10 @@ export const routes = [
               { index: true, ...soon('SCR-10', 'Dashboard') },
               { path: 'data/teachers', element: <TeachersPage /> },
               { path: 'data/rooms', element: <RoomsPage /> },
-              { path: 'data/classes', ...soon('SCR-13', 'Classes') },
+              { path: 'data/classes', element: <ClassesPage /> },
               { path: 'data/courses', element: <CoursesPage /> },
               { path: 'data/lessons', ...soon('SCR-15', 'Lessons') },
-              { path: 'data/grid', ...soon('SCR-16', 'Period grid') },
+              { path: 'data/grid', element: <PeriodGridPage /> },
               { path: 'data/time-off', ...soon('SCR-17', 'Time off') },
               { path: 'import', ...soon('SCR-18', 'Import') },
               { path: 'rules', ...soon('SCR-19', 'Rules') },
