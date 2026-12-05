@@ -3,7 +3,7 @@
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import errors
@@ -291,6 +291,9 @@ def list_lessons(
         searchable=[Course.code, Course.title],
     )
     page["items"] = [_output(db, lesson) for lesson in page["items"]]
+    # The Lessons screen titles itself "Lessons (199) · 307 cards per week", so
+    # it needs the card total of the whole department, not of this page.
+    page["cards_per_week"] = db.scalar(select(func.count(Card.id))) or 0
     return page
 
 

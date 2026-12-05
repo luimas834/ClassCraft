@@ -1,0 +1,952 @@
+{
+  "meta": {
+    "source": "Invented by hand for ClassCraft development. No real person or room.",
+    "what_this_is": "A tiny department that solves in well under a second, used for demos and tests.",
+    "counts": {
+      "lessons": 20,
+      "cards": 30,
+      "teachers": 6,
+      "rooms": 5,
+      "classes": 3,
+      "courses": 8
+    }
+  },
+  "current_routine_name": "Current demo routine",
+  "accounts": [
+    {
+      "email": "teacher@example.edu",
+      "teacher": "DA",
+      "full_name": "Dalia Akter"
+    }
+  ],
+  "time": {
+    "days": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri"
+    ],
+    "periods": [
+      {
+        "id": 1,
+        "start": "08:00",
+        "end": "09:15"
+      },
+      {
+        "id": 2,
+        "start": "09:15",
+        "end": "10:30"
+      },
+      {
+        "id": 3,
+        "start": "10:30",
+        "end": "11:45"
+      },
+      {
+        "id": 4,
+        "start": "11:45",
+        "end": "13:00"
+      },
+      {
+        "id": 5,
+        "start": "14:30",
+        "end": "15:45"
+      },
+      {
+        "id": 6,
+        "start": "15:45",
+        "end": "17:00"
+      }
+    ],
+    "lunch_break": {
+      "after_period": 4,
+      "start": "13:00",
+      "end": "14:30"
+    },
+    "two_period_lessons_may_start_at": [
+      1,
+      3,
+      5
+    ]
+  },
+  "teachers": [
+    {
+      "code": "DA",
+      "name": "Dalia Akter",
+      "printed_as": "DA",
+      "tag": null,
+      "external": false,
+      "placeholder": false
+    },
+    {
+      "code": "FH",
+      "name": "Faisal Haque",
+      "printed_as": "FH",
+      "tag": null,
+      "external": false,
+      "placeholder": false
+    },
+    {
+      "code": "NI",
+      "name": "Nusrat Islam",
+      "printed_as": "NI",
+      "tag": null,
+      "external": false,
+      "placeholder": false
+    },
+    {
+      "code": "RK",
+      "name": "Rafiq Kabir",
+      "printed_as": "RK",
+      "tag": null,
+      "external": false,
+      "placeholder": false
+    },
+    {
+      "code": "SB",
+      "name": "Sabina Begum",
+      "printed_as": "SB",
+      "tag": null,
+      "external": false,
+      "placeholder": false
+    },
+    {
+      "code": "PV",
+      "name": "Parvez Tanim",
+      "printed_as": "PV",
+      "tag": "PT",
+      "external": true,
+      "placeholder": false
+    }
+  ],
+  "rooms": [
+    {
+      "name": "C-1",
+      "type": "classroom",
+      "pool": "DEMO_CLASSROOM",
+      "capacity": 60
+    },
+    {
+      "name": "C-2",
+      "type": "classroom",
+      "pool": "DEMO_CLASSROOM",
+      "capacity": 60
+    },
+    {
+      "name": "C-3",
+      "type": "classroom",
+      "pool": "DEMO_CLASSROOM",
+      "capacity": 40
+    },
+    {
+      "name": "L-1",
+      "type": "lab",
+      "pool": "DEMO_LAB",
+      "capacity": 30
+    },
+    {
+      "name": "Demo hall",
+      "type": "other",
+      "pool": "FIXED",
+      "capacity": 120
+    }
+  ],
+  "room_pools": {
+    "DEMO_CLASSROOM": [
+      "C-1",
+      "C-2",
+      "C-3"
+    ],
+    "DEMO_LAB": [
+      "L-1"
+    ]
+  },
+  "classes": [
+    {
+      "id": "D1",
+      "name": "Demo year 1",
+      "kind": "regular",
+      "size": 60,
+      "divisions": [
+        [
+          "A",
+          "B"
+        ]
+      ]
+    },
+    {
+      "id": "D2",
+      "name": "Demo year 2",
+      "kind": "regular",
+      "size": 55,
+      "divisions": []
+    },
+    {
+      "id": "D3",
+      "name": "Demo year 3",
+      "kind": "regular",
+      "size": 50,
+      "divisions": []
+    }
+  ],
+  "courses": [
+    {
+      "code": "DEM 101",
+      "title": "Introduction to Computing"
+    },
+    {
+      "code": "DEM 102",
+      "title": "Programming"
+    },
+    {
+      "code": "DEM 103",
+      "title": "Programming Laboratory"
+    },
+    {
+      "code": "DEM 201",
+      "title": "Data Structures"
+    },
+    {
+      "code": "DEM 202",
+      "title": "Databases"
+    },
+    {
+      "code": "DEM 203",
+      "title": "Database Laboratory"
+    },
+    {
+      "code": "DEM 301",
+      "title": "Operating Systems"
+    },
+    {
+      "code": "DEM 302",
+      "title": "Department Seminar"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "C01",
+      "course": "DEM 101",
+      "series": "DEM 101 @ D1",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "DA"
+      ],
+      "audience": [
+        {
+          "class": "D1"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Tue",
+        "start_period": 4,
+        "room": "C-3"
+      }
+    },
+    {
+      "id": "C02",
+      "course": "DEM 101",
+      "series": "DEM 101 @ D1",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "DA"
+      ],
+      "audience": [
+        {
+          "class": "D1"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Mon",
+        "start_period": 6,
+        "room": "C-3"
+      }
+    },
+    {
+      "id": "C03",
+      "course": "DEM 102",
+      "series": "DEM 102 @ D1",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "FH"
+      ],
+      "audience": [
+        {
+          "class": "D1"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Wed",
+        "start_period": 2,
+        "room": "C-3"
+      }
+    },
+    {
+      "id": "C04",
+      "course": "DEM 102",
+      "series": "DEM 102 @ D1",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "FH"
+      ],
+      "audience": [
+        {
+          "class": "D1"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Tue",
+        "start_period": 6,
+        "room": "C-2"
+      }
+    },
+    {
+      "id": "C05",
+      "course": "DEM 103",
+      "series": "DEM 103 @ D1:A",
+      "length_periods": 2,
+      "weeks": "A",
+      "teachers": [
+        "FH"
+      ],
+      "audience": [
+        {
+          "class": "D1",
+          "group": "A"
+        }
+      ],
+      "room_pool": "DEMO_LAB",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Thu",
+        "start_period": 5,
+        "room": "L-1"
+      }
+    },
+    {
+      "id": "C06",
+      "course": "DEM 103",
+      "series": "DEM 103 @ D1:B",
+      "length_periods": 2,
+      "weeks": "B",
+      "teachers": [
+        "FH"
+      ],
+      "audience": [
+        {
+          "class": "D1",
+          "group": "B"
+        }
+      ],
+      "room_pool": "DEMO_LAB",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Wed",
+        "start_period": 3,
+        "room": "L-1"
+      }
+    },
+    {
+      "id": "C07",
+      "course": "DEM 201",
+      "series": "DEM 201 @ D1",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "NI"
+      ],
+      "audience": [
+        {
+          "class": "D1"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Thu",
+        "start_period": 2,
+        "room": "C-2"
+      }
+    },
+    {
+      "id": "C08",
+      "course": "DEM 201",
+      "series": "DEM 201 @ D1",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "NI"
+      ],
+      "audience": [
+        {
+          "class": "D1"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Tue",
+        "start_period": 1,
+        "room": "C-3"
+      }
+    },
+    {
+      "id": "C09",
+      "course": "DEM 201",
+      "series": "DEM 201 @ D2",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "NI"
+      ],
+      "audience": [
+        {
+          "class": "D2"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Tue",
+        "start_period": 3,
+        "room": "C-1"
+      }
+    },
+    {
+      "id": "C10",
+      "course": "DEM 201",
+      "series": "DEM 201 @ D2",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "NI"
+      ],
+      "audience": [
+        {
+          "class": "D2"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Mon",
+        "start_period": 5,
+        "room": "C-2"
+      }
+    },
+    {
+      "id": "C11",
+      "course": "DEM 201",
+      "series": "DEM 201 @ D2",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "NI"
+      ],
+      "audience": [
+        {
+          "class": "D2"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Thu",
+        "start_period": 6,
+        "room": "C-3"
+      }
+    },
+    {
+      "id": "C12",
+      "course": "DEM 202",
+      "series": "DEM 202 @ D2",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "RK"
+      ],
+      "audience": [
+        {
+          "class": "D2"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Thu",
+        "start_period": 2,
+        "room": "C-3"
+      }
+    },
+    {
+      "id": "C13",
+      "course": "DEM 202",
+      "series": "DEM 202 @ D2",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "RK"
+      ],
+      "audience": [
+        {
+          "class": "D2"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Tue",
+        "start_period": 1,
+        "room": "C-2"
+      }
+    },
+    {
+      "id": "C14",
+      "course": "DEM 203",
+      "series": "DEM 203 @ D2",
+      "length_periods": 2,
+      "weeks": "all",
+      "teachers": [
+        "RK"
+      ],
+      "audience": [
+        {
+          "class": "D2"
+        }
+      ],
+      "room_pool": "DEMO_LAB",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Thu",
+        "start_period": 3,
+        "room": "L-1"
+      }
+    },
+    {
+      "id": "C15",
+      "course": "DEM 102",
+      "series": "DEM 102 @ D2",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "DA"
+      ],
+      "audience": [
+        {
+          "class": "D2"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Mon",
+        "start_period": 2,
+        "room": "C-1"
+      }
+    },
+    {
+      "id": "C16",
+      "course": "DEM 102",
+      "series": "DEM 102 @ D2",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "DA"
+      ],
+      "audience": [
+        {
+          "class": "D2"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Wed",
+        "start_period": 3,
+        "room": "C-1"
+      }
+    },
+    {
+      "id": "C17",
+      "course": "DEM 301",
+      "series": "DEM 301 @ D2",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "SB"
+      ],
+      "audience": [
+        {
+          "class": "D2"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Thu",
+        "start_period": 1,
+        "room": "C-2"
+      }
+    },
+    {
+      "id": "C18",
+      "course": "DEM 301",
+      "series": "DEM 301 @ D3",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "SB"
+      ],
+      "audience": [
+        {
+          "class": "D3"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Mon",
+        "start_period": 3,
+        "room": "C-1"
+      }
+    },
+    {
+      "id": "C19",
+      "course": "DEM 301",
+      "series": "DEM 301 @ D3",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "SB"
+      ],
+      "audience": [
+        {
+          "class": "D3"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Tue",
+        "start_period": 6,
+        "room": "C-1"
+      }
+    },
+    {
+      "id": "C20",
+      "course": "DEM 301",
+      "series": "DEM 301 @ D3",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "SB"
+      ],
+      "audience": [
+        {
+          "class": "D3"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Wed",
+        "start_period": 6,
+        "room": "C-3"
+      }
+    },
+    {
+      "id": "C21",
+      "course": "DEM 202",
+      "series": "DEM 202 @ D3",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "RK"
+      ],
+      "audience": [
+        {
+          "class": "D3"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Mon",
+        "start_period": 5,
+        "room": "C-1"
+      }
+    },
+    {
+      "id": "C22",
+      "course": "DEM 202",
+      "series": "DEM 202 @ D3",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "RK"
+      ],
+      "audience": [
+        {
+          "class": "D3"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Thu",
+        "start_period": 6,
+        "room": "C-2"
+      }
+    },
+    {
+      "id": "C23",
+      "course": "DEM 203",
+      "series": "DEM 203 @ D3",
+      "length_periods": 2,
+      "weeks": "all",
+      "teachers": [
+        "PV"
+      ],
+      "audience": [
+        {
+          "class": "D3"
+        }
+      ],
+      "room_pool": "DEMO_LAB",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Tue",
+        "start_period": 3,
+        "room": "L-1"
+      }
+    },
+    {
+      "id": "C24",
+      "course": "DEM 101",
+      "series": "DEM 101 @ D3",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "DA"
+      ],
+      "audience": [
+        {
+          "class": "D3"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Wed",
+        "start_period": 4,
+        "room": "C-2"
+      }
+    },
+    {
+      "id": "C25",
+      "course": "DEM 302",
+      "series": "DEM 302 @ D2+D3",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "SB"
+      ],
+      "audience": [
+        {
+          "class": "D2"
+        },
+        {
+          "class": "D3"
+        }
+      ],
+      "room_pool": "FIXED",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Wed",
+        "start_period": 2,
+        "room": "Demo hall"
+      }
+    },
+    {
+      "id": "C26",
+      "course": "DEM 302",
+      "series": "DEM 302 @ D1",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "NI"
+      ],
+      "audience": [
+        {
+          "class": "D1"
+        }
+      ],
+      "room_pool": "FIXED",
+      "is_project_slot": false,
+      "fixed_time": true,
+      "current": {
+        "day": "Fri",
+        "start_period": 6,
+        "room": "Demo hall"
+      }
+    },
+    {
+      "id": "C27",
+      "course": "DEM 102",
+      "series": "DEM 102 @ D3",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "FH"
+      ],
+      "audience": [
+        {
+          "class": "D3"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Fri",
+        "start_period": 3,
+        "room": "C-1"
+      }
+    },
+    {
+      "id": "C28",
+      "course": "DEM 201",
+      "series": "DEM 201 @ D3",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "NI"
+      ],
+      "audience": [
+        {
+          "class": "D3"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Mon",
+        "start_period": 4,
+        "room": "C-1"
+      }
+    },
+    {
+      "id": "C29",
+      "course": "DEM 103",
+      "series": "DEM 103 @ D2",
+      "length_periods": 2,
+      "weeks": "all",
+      "teachers": [
+        "DA"
+      ],
+      "audience": [
+        {
+          "class": "D2"
+        }
+      ],
+      "room_pool": "DEMO_LAB",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Fri",
+        "start_period": 1,
+        "room": "L-1"
+      }
+    },
+    {
+      "id": "C30",
+      "course": "DEM 101",
+      "series": "DEM 101 @ D2",
+      "length_periods": 1,
+      "weeks": "all",
+      "teachers": [
+        "DA"
+      ],
+      "audience": [
+        {
+          "class": "D2"
+        }
+      ],
+      "room_pool": "DEMO_CLASSROOM",
+      "is_project_slot": false,
+      "fixed_time": false,
+      "current": {
+        "day": "Mon",
+        "start_period": 1,
+        "room": "C-3"
+      }
+    }
+  ],
+  "time_off": [
+    {
+      "entity_type": "teacher",
+      "entity_id": "SB",
+      "day": "Fri",
+      "status": "unavailable",
+      "reason": "Away from the department on Fridays"
+    },
+    {
+      "entity_type": "teacher",
+      "entity_id": "DA",
+      "day": "Mon",
+      "periods": [
+        1
+      ],
+      "status": "preferred"
+    }
+  ],
+  "assumed_constraints": {
+    "external_teacher_allowed_days": {
+      "explanation": "The part-time teacher comes in on one day only.",
+      "days": {
+        "PV": [
+          "Tue"
+        ]
+      }
+    }
+  }
+}

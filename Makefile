@@ -3,7 +3,7 @@
 # More commands (migrations, the worker, seed data) arrive with later iterations.
 
 .PHONY: up down logs psql shell migrate migration lint test test-backend test-solver \
-        test-frontend benchmark
+        test-frontend benchmark seed-demo seed-iut
 
 # Start the database, the backend and the frontend in the background.
 up:
@@ -55,6 +55,16 @@ test-solver:
 
 test-frontend:
 	docker compose run --rm --no-deps frontend npm test
+
+# Fill an empty database with the small invented department, for demos and
+# for trying things out. Both of these refuse a database that already has
+# teachers, so they can never overwrite real data.
+seed-demo:
+	docker compose run --rm backend python -m app.services.seed --dataset demo
+
+# Fill an empty database with the real CSE routine of the department.
+seed-iut:
+	docker compose run --rm backend python -m app.services.seed --dataset iut
 
 # Measure the solver on the three test instances and print one line each. The
 # script lives outside the backend folder, so it is mounted in next to the code.

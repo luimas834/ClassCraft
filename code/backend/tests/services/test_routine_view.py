@@ -92,5 +92,11 @@ def test_draft_view_includes_placed_and_unplaced_cards(
     }
     assert by_id[cards[2].id]["placement"] is None
 
-    assert result["problems"] == []
+    # The validator now checks every draft that is read. This little routine
+    # really does break two rules: the third card has no slot at all (H1), and
+    # the other two hold the same course twice on one day (H9).
+    broken = {item["rule"] for item in result["problems"]}
+    assert broken == {"H1", "H9"}
+    assert all(item["text"] for item in result["problems"])
+
     assert result["labels"]["institution"] == settings.institution_name
