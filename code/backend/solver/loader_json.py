@@ -30,6 +30,30 @@ def _weeks(value: str | list[str]) -> tuple[str, ...]:
     return tuple(value)
 
 
+def _time_off_rows(data: dict[str, Any]) -> list[TimeOff]:
+    """Read the optional "time_off" list of the file.
+
+    A row without "periods" covers the whole day. The IUT file has no such
+    list, so for it this returns nothing and only the external-teacher days
+    below produce time off.
+    """
+    rows: list[TimeOff] = []
+    for item in data.get("time_off", []):
+        preferred = item.get("status") == "preferred"
+        periods = item.get("periods") or [None]
+        rows.extend(
+            TimeOff(
+                entity_type=item["entity_type"],
+                entity_id=item["entity_id"],
+                day=item["day"],
+                period=period,
+                preferred=preferred,
+            )
+            for period in periods
+        )
+    return rows
+
+
 def load_problem(path: str | Path) -> tuple[Problem, list[Placement]]:
     """Load a Problem and its current placements from a JSON file."""
     with Path(path).open(encoding="utf-8") as file:
@@ -142,7 +166,7 @@ def load_problem(path: str | Path) -> tuple[Problem, list[Placement]]:
                 )
             )
 
-    time_off: list[TimeOff] = []
+    time_off: list[TimeOff] = _time_off_rows(data)
     allowed_days = (
         data.get("assumed_constraints", {}).get("external_teacher_allowed_days", {}).get("days", {})
     )
