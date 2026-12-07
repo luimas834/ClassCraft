@@ -17,6 +17,7 @@ from app.routers import (
     imports,
     jobs,
     lessons,
+    me,
     public,
     rooms,
     routines,
@@ -59,3 +60,4 @@ app.include_router(settings_routes.router, prefix=API_PREFIX)
 app.include_router(dashboard.router, prefix=API_PREFIX)
 app.include_router(public.router, prefix=API_PREFIX)
 app.include_router(imports.router, prefix=API_PREFIX)
+app.include_router(me.router, prefix=API_PREFIX)
