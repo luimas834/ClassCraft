@@ -2,12 +2,24 @@
 
 from datetime import UTC, datetime
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.models import GenerationJob
 
 JOBS = "/api/v1/jobs"
+
+
+@pytest.fixture()
+def checkable_data(make_day, make_period) -> None:
+    """The least data Check data accepts: a week with one slot in it.
+
+    Without a grid every POST /jobs is refused with PC-01, which is right but
+    is not what these tests are about.
+    """
+    make_day()
+    make_period(number=1, starts_block=True)
 
 
 def queue_a_job(db: Session, requested_by: int, **changes) -> GenerationJob:
@@ -28,7 +40,7 @@ def queue_a_job(db: Session, requested_by: int, **changes) -> GenerationJob:
 
 
 def test_a_new_job_is_queued_and_keeps_the_rules_it_was_started_with(
-    client: TestClient, db: Session, committee, sign_in
+    client: TestClient, db: Session, committee, checkable_data, sign_in
 ) -> None:
     sign_in()
 
@@ -46,7 +58,7 @@ def test_a_new_job_is_queued_and_keeps_the_rules_it_was_started_with(
 
 
 def test_a_second_job_while_one_waits_is_refused(
-    client: TestClient, db: Session, committee, sign_in
+    client: TestClient, db: Session, committee, checkable_data, sign_in
 ) -> None:
     queue_a_job(db, committee.id)
     sign_in()
