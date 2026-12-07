@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { installBackend, someone } from '../test/backend.js'
+import { emptyDashboard, installBackend, someone } from '../test/backend.js'
 import { renderApp } from '../test/renderApp.jsx'
 
 afterEach(() => {
@@ -62,10 +62,16 @@ describe('the page guard', () => {
   })
 
   it('lets a committee member into the dashboard', async () => {
-    installBackend({ 'GET /auth/me': { status: 200, body: someone() } })
+    installBackend({
+      'GET /auth/me': { status: 200, body: someone() },
+      'GET /dashboard': { status: 200, body: emptyDashboard() },
+      'GET /jobs/active': { status: 200, body: null },
+    })
     renderApp('/app')
 
-    expect(await screen.findByText('Coming soon: SCR-10 Dashboard')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Welcome to ClassCraft. Start by bringing in your data.'),
+    ).toBeInTheDocument()
   })
 
   it('lets a teacher into their own pages', async () => {

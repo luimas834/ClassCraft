@@ -14,13 +14,19 @@ import ChangePasswordPage from './features/auth/ChangePasswordPage.jsx'
 import SignInPage from './features/auth/SignInPage.jsx'
 import ClassesPage from './features/classes/ClassesPage.jsx'
 import CoursesPage from './features/courses/CoursesPage.jsx'
+import DashboardPage from './features/dashboard/DashboardPage.jsx'
+import GeneratePage from './features/generate/GeneratePage.jsx'
 import PeriodGridPage from './features/grid/PeriodGridPage.jsx'
+import ImportPage from './features/import/ImportPage.jsx'
 import LessonsPage from './features/lessons/LessonsPage.jsx'
 import ComponentsPage from './features/dev/ComponentsPage.jsx'
 import ErrorBoundary from './features/errors/ErrorBoundary.jsx'
 import { NotFoundPage } from './features/errors/ErrorPages.jsx'
 import Placeholder from './features/placeholder/Placeholder.jsx'
+import PublicRoutinePage from './features/public/PublicRoutinePage.jsx'
 import RoomsPage from './features/rooms/RoomsPage.jsx'
+import RoutinePage from './features/routines/RoutinePage.jsx'
+import RoutinesPage from './features/routines/RoutinesPage.jsx'
 import TimeOffPage from './features/timeoff/TimeOffPage.jsx'
 import TeachersPage from './features/teachers/TeachersPage.jsx'
 
@@ -47,7 +53,7 @@ export const routes = [
     children: [
       {
         element: <PublicLayout />,
-        children: [{ index: true, ...soon('SCR-01', 'Public routine') }],
+        children: [{ index: true, element: <PublicRoutinePage /> }],
       },
       { path: '/login', element: <SignInPage /> },
 
@@ -64,7 +70,7 @@ export const routes = [
           {
             element: <AppShell />,
             children: [
-              { index: true, ...soon('SCR-10', 'Dashboard') },
+              { index: true, element: <DashboardPage /> },
               { path: 'data/teachers', element: <TeachersPage /> },
               { path: 'data/rooms', element: <RoomsPage /> },
               { path: 'data/classes', element: <ClassesPage /> },
@@ -72,13 +78,13 @@ export const routes = [
               { path: 'data/lessons', element: <LessonsPage /> },
               { path: 'data/grid', element: <PeriodGridPage /> },
               { path: 'data/time-off', element: <TimeOffPage /> },
-              { path: 'import', ...soon('SCR-18', 'Import') },
+              { path: 'import', element: <ImportPage /> },
               { path: 'rules', ...soon('SCR-19', 'Rules') },
-              { path: 'generate', ...soon('SCR-20', 'Generate') },
+              { path: 'generate', element: <GeneratePage /> },
               { path: 'jobs/:jobId/conflicts', ...soon('SCR-21', 'Why is it impossible?') },
-              { path: 'routines', ...soon('SCR-23', 'Routines') },
+              { path: 'routines', element: <RoutinesPage /> },
               { path: 'routines/compare', ...soon('SCR-24', 'Compare versions') },
-              { path: 'routines/:id', ...soon('SCR-22', 'Routine editor') },
+              { path: 'routines/:id', element: <RoutinePage /> },
               { path: 'repair', ...soon('SCR-25', 'Repair') },
               { path: 'repair/:jobId', ...soon('SCR-26', 'Repair result') },
               { path: 'users', ...soon('SCR-27', 'Users') },

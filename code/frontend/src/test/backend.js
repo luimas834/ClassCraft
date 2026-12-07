@@ -69,3 +69,33 @@ export function emptyPage() {
 export function pageOf(items) {
   return { items, total: items.length, page: 1, page_size: 25 }
 }
+
+/** The header names the public pages print. */
+export function publicInfo(extra = {}) {
+  return {
+    institution_name: 'Islamic University of Technology',
+    department_name: 'Computer Science and Engineering (CSE)',
+    semester_name: 'Winter 2026',
+    week_a_label: 'Week A',
+    week_b_label: 'Week B',
+    has_published: false,
+    published_at: null,
+    ...extra,
+  }
+}
+
+/** A dashboard with nothing entered yet, which shows the welcome panel. */
+export function emptyDashboard(extra = {}) {
+  return {
+    counts: { teachers: 0, rooms: 0, classes: 0, courses: 0, lessons: 0, cards: 0 },
+    needs_confirmation: 0,
+    availability: { submitted: 0, total: 0, window_open: false, deadline: null },
+    last_check: null,
+    active_job: null,
+    latest_draft: null,
+    published: null,
+    steps: [],
+    recent_activity: [],
+    ...extra,
+  }
+}
