@@ -17,6 +17,11 @@ dependencies = [
     "argon2-cffi==23.1.0",
     "pyjwt==2.10.1",
     "ortools==9.15.*",
+    # Reading and writing the import workbook (Part 6.7).
+    "pandas==2.2.3",
+    "openpyxl==3.1.5",
+    # FastAPI needs this to read an uploaded file out of a form.
+    "python-multipart==0.0.20",
 ]
 
 [project.optional-dependencies]
