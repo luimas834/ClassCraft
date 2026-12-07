@@ -27,6 +27,7 @@ import PublicRoutinePage from './features/public/PublicRoutinePage.jsx'
 import RoomsPage from './features/rooms/RoomsPage.jsx'
 import RoutinePage from './features/routines/RoutinePage.jsx'
 import RoutinesPage from './features/routines/RoutinesPage.jsx'
+import RulesPage from './features/rules/RulesPage.jsx'
 import TimeOffPage from './features/timeoff/TimeOffPage.jsx'
 import UsersPage from './features/users/UsersPage.jsx'
 import TeachersPage from './features/teachers/TeachersPage.jsx'
@@ -80,7 +81,7 @@ export const routes = [
               { path: 'data/grid', element: <PeriodGridPage /> },
               { path: 'data/time-off', element: <TimeOffPage /> },
               { path: 'import', element: <ImportPage /> },
-              { path: 'rules', ...soon('SCR-19', 'Rules') },
+              { path: 'rules', element: <RulesPage /> },
               { path: 'generate', element: <GeneratePage /> },
               { path: 'jobs/:jobId/conflicts', ...soon('SCR-21', 'Why is it impossible?') },
               { path: 'routines', element: <RoutinesPage /> },
