@@ -1,0 +1,25 @@
+# How the production web server answers.
+#
+# One address serves both the page and the API, so the browser makes no
+# cross-origin request and the session cookie needs no exception.
+#
+# SITE_ADDRESS decides what that address is. A domain name turns on HTTPS:
+# Caddy asks Let's Encrypt for the certificate at first start and renews it
+# by itself. `:80` serves plain HTTP, which is only good enough for staging.
+
+{$SITE_ADDRESS} {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+
+	handle {
+		root * /srv
+		# React Router owns the addresses below the first slash, so a path
+		# the server has no file for is still the app: it is handed
+		# index.html and the browser works out which screen it is.
+		try_files {path} /index.html
+		file_server
+	}
+}
