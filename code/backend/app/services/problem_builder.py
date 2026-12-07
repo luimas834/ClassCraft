@@ -114,8 +114,39 @@ def _lesson_people(db: Session) -> tuple[dict[int, list[str]], dict[int, list[Le
     return teachers, audiences
 
 
-def _cards(db: Session, numbers: dict[int, int]) -> tuple[solver_problem.Card, ...]:
+def _locks(db: Session, numbers: dict[int, int], version_id: int | None) -> dict[str, tuple]:
+    """Where each locked card of a draft is pinned, by card id.
+
+    Generating from a draft keeps its locked cards exactly where they are, so
+    the committee can settle part of a routine by hand and let the solver work
+    around it.
+    """
+    if version_id is None:
+        return {}
+
+    rows = db.scalars(
+        select(Placement)
+        .where(Placement.version_id == version_id, Placement.is_locked.is_(True))
+        .order_by(Placement.card_id)
+    ).all()
+
+    return {
+        str(row.card_id): (
+            str(row.day_id),
+            numbers[row.period_id],
+            str(row.room_id) if row.room_id is not None else None,
+        )
+        for row in rows
+    }
+
+
+def _cards(
+    db: Session,
+    numbers: dict[int, int],
+    locks: dict[str, tuple] | None = None,
+) -> tuple[solver_problem.Card, ...]:
     """One solver card per card row, carrying everything its lesson says."""
+    pinned = locks or {}
     rows = db.execute(
         select(Card, Lesson, Course)
         .join(Lesson, Card.lesson_id == Lesson.id)
@@ -127,6 +158,7 @@ def _cards(db: Session, numbers: dict[int, int]) -> tuple[solver_problem.Card, .
     cards: list[solver_problem.Card] = []
     for card, lesson, course in rows:
         fixed = card.fixed_day_id is not None and card.fixed_period_id is not None
+        lock_day, lock_period, lock_room = pinned.get(str(card.id), (None, None, None))
         cards.append(
             solver_problem.Card(
                 id=str(card.id),
@@ -148,6 +180,9 @@ def _cards(db: Session, numbers: dict[int, int]) -> tuple[solver_problem.Card, .
                 allow_same_day=lesson.allow_same_day,
                 fixed_day=str(card.fixed_day_id) if fixed else None,
                 fixed_period=numbers[card.fixed_period_id] if fixed else None,
+                lock_day=lock_day,
+                lock_period=lock_period,
+                lock_room=lock_room,
                 # Check data reads this note to count the unsure lessons.
                 notes=("needs_confirmation",) if lesson.needs_confirmation else (),
             )
@@ -183,8 +218,13 @@ def _time_off(db: Session, numbers: dict[int, int]) -> tuple[solver_problem.Time
 def build_problem(
     db: Session,
     settings: solver_problem.Settings | None = None,
+    base_version_id: int | None = None,
 ) -> solver_problem.Problem:
-    """Read the tables and build the one object the solver understands."""
+    """Read the tables and build the one object the solver understands.
+
+    With `base_version_id` the locked cards of that draft are carried along,
+    so the next generation has to leave them where they are.
+    """
     days = db.scalars(select(Day).order_by(Day.sort_order)).all()
     periods = db.scalars(select(Period).order_by(Period.number)).all()
     teachers = db.scalars(select(Teacher).order_by(Teacher.id)).all()
@@ -243,7 +283,7 @@ def build_problem(
             for group in groups
         ),
         classes=_classes(db),
-        cards=_cards(db, numbers),
+        cards=_cards(db, numbers, _locks(db, numbers, base_version_id)),
         time_off=_time_off(db, numbers),
         settings=settings if settings is not None else _rule_settings(db),
     )
@@ -285,6 +325,10 @@ def save_result(
         source="generated",
         job_id=job.id if job is not None else None,
         created_by=user.id if user is not None else None,
+        # Empty when no preference was switched on: the routine is valid, and
+        # nobody asked how pleasant it is.
+        score=result.score,
+        score_detail=result.score_detail or None,
     )
     db.add(version)
     db.flush()
