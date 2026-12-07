@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app import errors
 from app.audit import log_activity
 from app.deps import CommitteeUser, DbSession
-from app.models import Placement, RoutineVersion
+from app.models import Placement, RoutineVersion, User
 from app.schemas.routine import RoutineCreate, RoutinePatch
 from app.services.problem_builder import problems_of, unplaced_count
 from app.services.publish import publish
@@ -47,7 +47,19 @@ def _list_output(db: Session, version: RoutineVersion) -> dict[str, Any]:
     # rules it breaks, and how many cards still have no slot.
     output["problems"] = len(problems_of(db, version))
     output["unplaced"] = unplaced_count(db, version.id)
+    # SCR-23 prints "Generated · A. Herok", so the names travel with the row
+    # rather than costing the browser one request per version.
+    output["created_by_name"] = _name_of(db, version.created_by)
+    output["published_by_name"] = _name_of(db, version.published_by)
     return output
+
+
+def _name_of(db: Session, user_id: int | None) -> str | None:
+    """The full name behind a user id, or None when the system acted."""
+    if user_id is None:
+        return None
+    user = db.get(User, user_id)
+    return user.full_name if user else None
 
 
 @router.get("/routines")
