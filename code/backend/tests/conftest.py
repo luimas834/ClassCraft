@@ -21,8 +21,21 @@ from alembic.config import Config
 from app.config import settings
 from app.deps import get_db
 from app.main import app
-from app.models import Course, Day, Division, Group, Klass, Period, Room, RoomGroup, Teacher, User
+from app.models import (
+    AppSettings,
+    Course,
+    Day,
+    Division,
+    Group,
+    Klass,
+    Period,
+    Room,
+    RoomGroup,
+    Teacher,
+    User,
+)
 from app.security import hash_password
+from app.services.seed import ensure_settings_row
 
 BACKEND_DIR = Path(__file__).parents[1]
 TEST_DATABASE_NAME = "classcraft_test"
@@ -101,7 +114,22 @@ def db(connection: Connection) -> Iterator[Session]:
 
 
 @pytest.fixture()
-def client(db: Session) -> Iterator[TestClient]:
+def settings_row(db: Session) -> AppSettings:
+    """The one settings row, which the real app writes at its first start.
+
+    The test database is built from the migrations alone, so the bootstrap
+    step never runs. Screens that print the department's name would otherwise
+    find nothing where the running app always finds a row.
+    """
+    row = ensure_settings_row(db)
+    # These sessions do not flush by themselves, so the row has to be written
+    # before an endpoint can read it back.
+    db.flush()
+    return row
+
+
+@pytest.fixture()
+def client(db: Session, settings_row: AppSettings) -> Iterator[TestClient]:
     """A test client whose endpoints use the test session."""
 
     def use_test_session() -> Iterator[Session]:

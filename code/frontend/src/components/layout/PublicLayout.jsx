@@ -2,21 +2,27 @@
 //
 // Students need no account, so this header carries the names of the
 // institution, the department and the semester, and nothing else but a small
-// sign-in link for staff (Part 7.3).
+// sign-in link for staff (Part 7.3). The names come from the server, so a
+// department that renames itself does not need a new build.
 
 import { Link, Outlet } from 'react-router-dom'
 
-import { labels } from '../../lib/labels.js'
+import { usePublicInfo } from '../../api/public.js'
 
 export default function PublicLayout() {
+  const info = usePublicInfo()
+  const names = info.data
+
   return (
     <div className="min-h-screen bg-page">
       <header className="border-b border-border bg-surface px-4 py-3">
         <div className="mx-auto flex max-w-6xl items-center gap-4">
           <div>
-            <p className="text-detail text-muted">{labels.institution}</p>
-            <p className="text-public font-semibold text-text">{labels.department}</p>
-            <p className="text-body text-muted">{labels.semester}</p>
+            <p className="text-detail text-muted">{names?.institution_name ?? ''}</p>
+            <p className="text-public font-semibold text-text">{names?.department_name ?? ''}</p>
+            <p className="text-body text-muted">
+              {names?.semester_name ? `Class routine, ${names.semester_name}` : ''}
+            </p>
           </div>
           <Link
             to="/login"

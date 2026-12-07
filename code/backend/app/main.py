@@ -8,17 +8,27 @@ from app.config import settings
 from app.errors import install_error_handlers
 from app.routers import (
     auth,
+    checks,
     classes,
     courses,
+    dashboard,
     grid,
     health,
+    imports,
+    jobs,
     lessons,
+    public,
     rooms,
     routines,
+    rules,
     teachers,
     time_off,
     users,
 )
+
+# `settings` is already the configuration object in this module, so the router
+# of the same name is brought in under a second name.
+from app.routers import settings as settings_routes  # noqa: E402
 
 API_PREFIX = "/api/v1"
 
@@ -42,3 +52,10 @@ app.include_router(courses.router, prefix=API_PREFIX)
 app.include_router(lessons.router, prefix=API_PREFIX)
 app.include_router(routines.router, prefix=API_PREFIX)
 app.include_router(time_off.router, prefix=API_PREFIX)
+app.include_router(checks.router, prefix=API_PREFIX)
+app.include_router(jobs.router, prefix=API_PREFIX)
+app.include_router(rules.router, prefix=API_PREFIX)
+app.include_router(settings_routes.router, prefix=API_PREFIX)
+app.include_router(dashboard.router, prefix=API_PREFIX)
+app.include_router(public.router, prefix=API_PREFIX)
+app.include_router(imports.router, prefix=API_PREFIX)

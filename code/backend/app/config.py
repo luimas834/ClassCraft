@@ -26,6 +26,8 @@ class Settings(BaseSettings):
 
     solver_default_time_limit: int = 60
     solver_max_time_limit: int = 600
+    # How long the worker waits before asking the table for work again.
+    worker_poll_seconds: int = 2
 
     # Extra addresses allowed to call the API. Empty, because the web app and
     # the API share one address in development and in production.

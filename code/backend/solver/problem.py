@@ -7,6 +7,9 @@ from dataclasses import dataclass, field
 class Day:
     id: str
     active: bool = True
+    # Only ever printed. The rules compare ids; a sentence a committee member
+    # reads has to say "Monday", not the number of a row in a table.
+    name: str = ""
 
 
 @dataclass(frozen=True)
@@ -35,12 +38,15 @@ class Room:
     pool: str | None = None
     capacity: int | None = None
     active: bool = True
+    # Printed only, like Day.name.
+    name: str = ""
 
 
 @dataclass(frozen=True)
 class RoomGroup:
     id: str
     rooms: tuple[str, ...] = field(default_factory=tuple)
+    name: str = ""
 
 
 @dataclass(frozen=True)
@@ -89,6 +95,10 @@ class Card:
     lock_room: str | None = None
     assumption: str | None = None
     notes: tuple[str, ...] = field(default_factory=tuple)
+    # The course code as the department writes it, for sentences only.
+    course_code: str = ""
+    # Which lesson this card came from, so a fix button can open it.
+    lesson: str | None = None
 
 
 @dataclass(frozen=True)

@@ -18,6 +18,7 @@ from app.audit import log_activity
 from app.models import (
     Card,
     ConstraintSetting,
+    Course,
     Day,
     Klass,
     Lesson,
@@ -116,17 +117,22 @@ def _lesson_people(db: Session) -> tuple[dict[int, list[str]], dict[int, list[Le
 def _cards(db: Session, numbers: dict[int, int]) -> tuple[solver_problem.Card, ...]:
     """One solver card per card row, carrying everything its lesson says."""
     rows = db.execute(
-        select(Card, Lesson).join(Lesson, Card.lesson_id == Lesson.id).order_by(Card.id)
+        select(Card, Lesson, Course)
+        .join(Lesson, Card.lesson_id == Lesson.id)
+        .join(Course, Lesson.course_id == Course.id)
+        .order_by(Card.id)
     ).all()
     teachers, audiences = _lesson_people(db)
 
     cards: list[solver_problem.Card] = []
-    for card, lesson in rows:
+    for card, lesson, course in rows:
         fixed = card.fixed_day_id is not None and card.fixed_period_id is not None
         cards.append(
             solver_problem.Card(
                 id=str(card.id),
                 course=str(lesson.course_id),
+                course_code=course.code,
+                lesson=str(lesson.id),
                 length_periods=lesson.length_periods,
                 weeks=_WEEKS_OF_PATTERN.get(lesson.week_pattern, ("A", "B")),
                 teachers=tuple(teachers[lesson.id]),
@@ -142,6 +148,8 @@ def _cards(db: Session, numbers: dict[int, int]) -> tuple[solver_problem.Card, .
                 allow_same_day=lesson.allow_same_day,
                 fixed_day=str(card.fixed_day_id) if fixed else None,
                 fixed_period=numbers[card.fixed_period_id] if fixed else None,
+                # Check data reads this note to count the unsure lessons.
+                notes=("needs_confirmation",) if lesson.needs_confirmation else (),
             )
         )
     return tuple(cards)
@@ -191,7 +199,9 @@ def build_problem(
     numbers = {period.id: period.number for period in periods}
 
     return solver_problem.Problem(
-        days=tuple(solver_problem.Day(id=str(day.id), active=day.is_active) for day in days),
+        days=tuple(
+            solver_problem.Day(id=str(day.id), active=day.is_active, name=day.name) for day in days
+        ),
         periods=tuple(
             solver_problem.Period(
                 id=period.number,
@@ -220,11 +230,16 @@ def build_problem(
                 pool=str(room.room_group_id) if room.room_group_id else None,
                 capacity=room.capacity,
                 active=room.is_active,
+                name=room.name,
             )
             for room in rooms
         ),
         room_groups=tuple(
-            solver_problem.RoomGroup(id=str(group.id), rooms=tuple(in_group[group.id]))
+            solver_problem.RoomGroup(
+                id=str(group.id),
+                rooms=tuple(in_group[group.id]),
+                name=group.name,
+            )
             for group in groups
         ),
         classes=_classes(db),
@@ -308,9 +323,17 @@ def problems_of(db: Session, version: RoutineVersion) -> list[dict]:
     """
     if version.status != "draft":
         return []
+    return problems_against_today(db, version.id)
 
+
+def problems_against_today(db: Session, version_id: int) -> list[dict]:
+    """Which rules this version's placements break against the data as it is.
+
+    The dashboard asks this about the *published* routine, to notice that a
+    teacher who went on leave last week has made the published week wrong.
+    """
     problem = build_problem(db)
-    broken = validate(problem, placements_of(db, version.id), problem.settings)
+    broken = validate(problem, placements_of(db, version_id), problem.settings)
 
     return [
         {
