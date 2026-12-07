@@ -1,7 +1,12 @@
-"""The slow tests: the solver on the complete IUT data of the CSE department.
+"""The tests we keep forever: the known instances, solved again every time.
 
-These take tens of seconds, so every test here carries the `slow` marker and
-runs in its own job on GitHub. The quick tests run with `-m "not slow"`.
+A regression suite is the net under the solver. The tiny instance has one
+valid routine and the test compares every card with it. The impossible one
+must stay impossible. The full data of the CSE department must keep being
+solved inside its budget, with nothing broken and nothing left out.
+
+Most of these take tens of seconds, so they carry the `slow` marker and run in
+their own job on GitHub. The quick tests run with `-m "not slow"`.
 """
 
 from collections import defaultdict
@@ -10,14 +15,22 @@ from pathlib import Path
 import pytest
 
 from solver.loader_json import load_problem
-from solver.problem import Problem
+from solver.problem import Placement, Problem
 from solver.solve import SolveResult, solve
-from solver.validator import validate
+from solver.validator import score, validate
 
+FIXTURES = Path(__file__).parents[1] / "fixtures"
 IUT_DATA = Path(__file__).parents[2] / "app" / "seed_data" / "iut_cse.json"
 
 # Part 5.10 allows sixty seconds for the hard rules on the full data.
 TIME_LIMIT = 60.0
+
+# What the preferences reach in thirty seconds, recorded in doc/benchmarks.md.
+# The test allows a tenth more, because a different machine or a new version
+# of OR-Tools will not land on exactly the same routine.
+RECORDED_SCORE = 34
+SCORE_ALLOWANCE = 1.10
+PREFERENCE_SECONDS = 30.0
 
 pytestmark = pytest.mark.slow
 
@@ -26,7 +39,19 @@ pytestmark = pytest.mark.slow
 def iut() -> tuple[Problem, SolveResult]:
     """Solve the full data once; every test below reads the same answer."""
     problem, _ = load_problem(IUT_DATA)
-    return problem, solve(problem, time_limit=TIME_LIMIT, workers=2)
+    return problem, solve(
+        problem,
+        time_limit=TIME_LIMIT,
+        workers=2,
+        use_preferences=False,
+    )
+
+
+@pytest.fixture(scope="module")
+def iut_current() -> tuple[Problem, list[Placement]]:
+    """The full data together with the routine the department uses today."""
+    problem, current = load_problem(IUT_DATA)
+    return problem, current
 
 
 def test_the_full_iut_data_is_solved_inside_the_time_limit(iut):
@@ -69,6 +94,74 @@ def test_teachers_from_other_departments_teach_only_on_their_own_days(iut):
     for item in result.placements:
         for teacher in cards[item.card_id].teachers:
             assert item.day not in away[teacher]
+
+
+def test_the_routine_the_department_uses_today_breaks_no_rule(iut_current):
+    """The data we were given must itself be valid, or the rules are wrong."""
+    problem, current = iut_current
+
+    assert len(current) == 307
+    assert validate(problem, current, problem.settings) == []
+
+
+@pytest.mark.parametrize(
+    ("name", "budget"),
+    [("tiny.json", 1.0), ("medium.json", 10.0)],
+)
+def test_a_known_instance_stays_solvable_inside_its_budget(name, budget):
+    problem, _ = load_problem(FIXTURES / name)
+
+    result = solve(problem, time_limit=budget, workers=2, use_preferences=False)
+
+    assert result.outcome in ("optimal", "feasible")
+    assert result.wall_time < budget
+    assert len(result.placements) == len(problem.cards)
+    assert validate(problem, list(result.placements), problem.settings) == []
+
+
+def test_the_impossible_instance_stays_impossible():
+    """One teacher owes more periods than the single day they are free holds.
+
+    Only the outcome is checked here. The sentences that explain why come
+    with the conflict explanation, which is a later iteration.
+    """
+    problem, _ = load_problem(FIXTURES / "impossible.json")
+
+    result = solve(problem, time_limit=10.0, workers=2, use_preferences=False)
+
+    assert result.outcome == "infeasible"
+    assert result.placements == ()
+
+
+def test_the_preferences_reach_the_score_we_recorded():
+    problem, current = load_problem(IUT_DATA)
+
+    result = solve(problem, time_limit=PREFERENCE_SECONDS, workers=2)
+
+    assert result.score is not None
+    assert validate(problem, list(result.placements), problem.settings) == []
+    assert result.score <= RECORDED_SCORE * SCORE_ALLOWANCE
+    # Generating must beat the routine the department made by hand, or there
+    # would be no reason to run it at all.
+    assert result.score < score(problem, current, problem.settings).total
+
+
+def test_the_same_seed_and_one_worker_give_the_same_answer_twice():
+    """Determinism, so a failing test can be reproduced instead of guessed at."""
+    problem, _ = load_problem(FIXTURES / "medium.json")
+
+    first = solve(problem, time_limit=20.0, workers=1, seed=1)
+    second = solve(problem, time_limit=20.0, workers=1, seed=1)
+
+    assert first.score == second.score
+    assert _as_rows(first) == _as_rows(second)
+
+
+def _as_rows(result: SolveResult) -> list[tuple]:
+    """One comparable row per placed card."""
+    return sorted(
+        (item.card_id, item.day, item.start_period, item.room) for item in result.placements
+    )
 
 
 def _days_away(problem: Problem) -> dict[str, set[str]]:
