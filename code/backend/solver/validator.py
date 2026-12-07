@@ -793,3 +793,162 @@ def _consecutive_windows(problem: Problem, max_consecutive: int) -> tuple[tuple[
 def _periods_in_order(problem: Problem) -> tuple[int, ...]:
     """The period numbers in the order the grid lists them."""
     return tuple(period.id for period in problem.periods)
+
+
+# --- what the editor needs to know about one card --------------------------
+
+
+@dataclass(frozen=True)
+class SlotOption:
+    """What would happen if one card were moved to one slot.
+
+    `state` is `free` when nothing would break, `clash` when the card would
+    collide with another one, and `blocked` when no lesson of this shape may
+    sit here at all, whatever else is placed. `reasons` carries one entry per
+    rule the move would break, and `free_room_ids` the rooms that are empty
+    there, so the editor can offer them.
+    """
+
+    day: str
+    period: int
+    state: str
+    reasons: tuple[dict, ...] = ()
+    free_room_ids: tuple[str, ...] = ()
+
+
+def move_options(
+    problem: Problem,
+    placements: list[Placement],
+    card_id: str,
+    settings: Settings | None = None,
+) -> list[SlotOption]:
+    """Label every slot of the grid for one card: free, clash or blocked.
+
+    The card's own placement is ignored while the others are checked, so a
+    card never reports a clash with itself. The answer is what the editor
+    paints green and red, and the same rules decide it as everywhere else.
+    """
+    rules = problem.settings if settings is None else settings
+    cards = {card.id: card for card in problem.cards}
+    card = cards.get(card_id)
+    if card is None:
+        raise KeyError(f"There is no card {card_id} in this problem.")
+
+    others = [item for item in placements if item.card_id != card_id]
+    allowed = _allowed_rooms(
+        card,
+        {group.id: set(group.rooms) for group in problem.room_groups},
+        {room.id for room in problem.rooms if room.active},
+    )
+    grid = _read_grid(problem)
+
+    found: list[SlotOption] = []
+    for day in (item.id for item in problem.days if item.active):
+        for period in _periods_in_order(problem):
+            found.append(_one_slot(problem, cards, card, others, allowed, grid, rules, day, period))
+    return found
+
+
+def _one_slot(
+    problem: Problem,
+    cards: dict[str, Card],
+    card: Card,
+    others: list[Placement],
+    allowed: set[str | None],
+    grid: _Grid,
+    rules: Settings,
+    day: str,
+    period: int,
+) -> SlotOption:
+    """Work out the state of one slot for one card."""
+    trial = Placement(card_id=card.id, day=day, start_period=period, room=None)
+
+    # A slot no lesson of this shape may use is blocked whatever else happens,
+    # so the editor greys it out instead of warning about it.
+    if _slot_is_impossible(grid, card, trial):
+        return SlotOption(day, period, "blocked")
+    if card.fixed_day is not None and (card.fixed_day, card.fixed_period) != (day, period):
+        return SlotOption(day, period, "blocked")
+
+    free_rooms = _rooms_free_here(problem, cards, others, card, allowed, day, period)
+    reasons = _reasons_against(problem, cards, others, card, rules, day, period)
+
+    if reasons:
+        return SlotOption(day, period, "clash", tuple(reasons), tuple(free_rooms))
+    # Needing a room and having none left is a clash with whoever holds them.
+    if allowed != {None} and not free_rooms:
+        full = {
+            "rule": "H4",
+            "text": f"Every room this lesson may use is taken on {day}, period {period}.",
+            "other_card_id": None,
+        }
+        return SlotOption(day, period, "clash", (full,), ())
+    return SlotOption(day, period, "free", (), tuple(free_rooms))
+
+
+def _reasons_against(
+    problem: Problem,
+    cards: dict[str, Card],
+    others: list[Placement],
+    card: Card,
+    rules: Settings,
+    day: str,
+    period: int,
+) -> list[dict]:
+    """The rules a move to this slot would break, as sentences with a card id.
+
+    The card is put in the slot without a room and the whole routine is run
+    past the validator again. Anything it reports about this card is a reason,
+    except the room rules, which depend on the room the editor has not chosen
+    yet.
+    """
+    trial = [*others, Placement(card_id=card.id, day=day, start_period=period, room=None)]
+    about_room = {"H4", "H6", "H12"}
+
+    reasons: list[dict] = []
+    for broken in validate(problem, trial, rules):
+        if broken.rule in about_room or card.id not in broken.card_ids:
+            continue
+        other = next((one for one in broken.card_ids if one != card.id), None)
+        reasons.append({"rule": broken.rule, "text": broken.text, "other_card_id": other})
+    return reasons
+
+
+def _rooms_free_here(
+    problem: Problem,
+    cards: dict[str, Card],
+    others: list[Placement],
+    card: Card,
+    allowed: set[str | None],
+    day: str,
+    period: int,
+) -> list[str]:
+    """The rooms this card may use that nothing else is sitting in."""
+    if allowed == {None}:
+        return []
+
+    trial = Placement(card_id=card.id, day=day, start_period=period, room=None)
+    wanted = set(_covered_periods(card, trial))
+    weeks = set(card.weeks)
+
+    taken: set[str] = set()
+    for item in others:
+        if item.room is None or item.day != day:
+            continue
+        other = cards[item.card_id]
+        if not weeks & set(_weeks_of(other, item)):
+            continue
+        if set(_covered_periods(other, item)) & wanted:
+            taken.add(item.room)
+
+    reserved = _time_off_by_entity(problem, "room") if problem.settings.h10 else {}
+
+    free = []
+    for room in sorted(one for one in allowed if one is not None):
+        if room in taken:
+            continue
+        # A reserved room is not free either, when that rule is switched on.
+        if _first_blocked_period(reserved.get(room, ()), card, trial) is not None:
+            continue
+        free.append(room)
+    return free
