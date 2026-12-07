@@ -12,6 +12,7 @@ from app.deps import CommitteeUser, DbSession
 from app.models import Placement, RoutineVersion
 from app.schemas.routine import RoutineCreate, RoutinePatch
 from app.services.problem_builder import problems_of, unplaced_count
+from app.services.publish import publish
 from app.services.routine_view import build
 
 router = APIRouter(tags=["routines"])
@@ -168,6 +169,20 @@ def update_routine(
     db.commit()
     db.refresh(version)
     return _version_output(version)
+
+
+@router.post("/routines/{version_id}/publish")
+def publish_routine(
+    version_id: int,
+    db: DbSession,
+    committee: CommitteeUser,
+) -> dict:
+    """Make this draft the routine everybody sees."""
+    version = _find_version(db, version_id)
+    publish(db, version, committee)
+    db.commit()
+    db.refresh(version)
+    return _list_output(db, version)
 
 
 @router.delete("/routines/{version_id}", status_code=status.HTTP_204_NO_CONTENT)

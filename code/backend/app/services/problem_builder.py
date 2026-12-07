@@ -323,9 +323,17 @@ def problems_of(db: Session, version: RoutineVersion) -> list[dict]:
     """
     if version.status != "draft":
         return []
+    return problems_against_today(db, version.id)
 
+
+def problems_against_today(db: Session, version_id: int) -> list[dict]:
+    """Which rules this version's placements break against the data as it is.
+
+    The dashboard asks this about the *published* routine, to notice that a
+    teacher who went on leave last week has made the published week wrong.
+    """
     problem = build_problem(db)
-    broken = validate(problem, placements_of(db, version.id), problem.settings)
+    broken = validate(problem, placements_of(db, version_id), problem.settings)
 
     return [
         {
