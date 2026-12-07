@@ -36,7 +36,7 @@ from app.models import (
 from app.models.job import GenerationJob
 from solver import problem as solver_problem
 from solver.solve import SolveResult
-from solver.validator import validate
+from solver.validator import score, validate
 
 # How the one settings row and the rule rows name the same thing.
 _WEEKS_OF_PATTERN = {"all": ("A", "B"), "A": ("A",), "B": ("B",)}
@@ -398,3 +398,23 @@ def unplaced_count(db: Session, version_id: int) -> int:
         db.scalar(select(func.count(Placement.id)).where(Placement.version_id == version_id)) or 0
     )
     return max(0, total - placed)
+
+
+def score_of(db: Session, version: RoutineVersion) -> tuple[int | None, dict | None]:
+    """The preference score of one version, worked out again if it was cleared.
+
+    A routine the solver made carries the score it was given. Editing a card
+    by hand clears it, because the number no longer describes what is on the
+    grid; the validator works it out again here, so the screens always show a
+    score that matches the routine in front of them.
+    """
+    if version.score is not None:
+        return version.score, version.score_detail
+    if version.status != "draft":
+        return None, None
+
+    problem = build_problem(db)
+    measured = score(problem, placements_of(db, version.id), problem.settings)
+    if not measured.detail:
+        return None, None
+    return measured.total, measured.detail
