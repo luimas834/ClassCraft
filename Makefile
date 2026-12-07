@@ -3,7 +3,7 @@
 # More commands (migrations, the worker, seed data) arrive with later iterations.
 
 .PHONY: up down logs psql shell migrate migration lint test test-backend test-solver \
-        test-frontend benchmark seed-demo seed-iut
+        test-frontend benchmark seed-demo seed-iut restart-worker import-template
 
 # Start the database, the backend and the frontend in the background.
 up:
@@ -24,6 +24,11 @@ psql:
 # Open a shell inside the backend container.
 shell:
 	docker compose exec backend sh
+
+# Pick up a change to the solver. The worker loads the solver code once when
+# it starts, so editing it while the worker runs changes nothing until this.
+restart-worker:
+	docker compose restart worker
 
 # Bring the database structure up to date. The backend also does this when it
 # starts; this is for when you changed a migration and do not want a restart.
