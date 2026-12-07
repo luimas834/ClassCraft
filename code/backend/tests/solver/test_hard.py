@@ -310,7 +310,10 @@ def test_the_tiny_instance_gives_the_hand_made_answer():
 def test_the_medium_instance_is_solved_within_ten_seconds():
     problem, _ = load_problem(FIXTURES / "medium.json")
 
-    result = solve(problem, time_limit=10.0, workers=2)
+    # The ten seconds of Part 5.10 are the budget for finding a valid routine.
+    # The improving phase is meant to use every second it is given, so asking
+    # for it here would measure the time limit instead of the solver.
+    result = solve(problem, time_limit=10.0, workers=2, use_preferences=False)
 
     assert result.outcome in FOUND
     assert len(result.placements) == len(problem.cards)
