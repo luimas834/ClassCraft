@@ -101,7 +101,74 @@ def test_the_last_progress_says_which_phase_it_reached(
 
     run_job(db_factory, job.id)
 
-    assert reread(demo, job.id).progress.get("phase") == "searching"
+    # The demo data is small, so the search gets past placing the cards and
+    # spends the rest of its time improving them.
+    assert reread(demo, job.id).progress.get("phase") == "improving"
+
+
+def test_a_job_that_asks_for_no_preferences_stops_after_placing(
+    demo: Session, db_factory, committee
+) -> None:
+    job = make_job(demo, committee.id, params={"use_preferences": False})
+
+    run_job(db_factory, job.id)
+
+    finished = reread(demo, job.id)
+    assert finished.progress.get("phase") == "searching"
+    assert db_factory().get(RoutineVersion, finished.result_version_id).score is None
+
+
+def test_a_generated_routine_carries_its_score_and_the_breakdown(
+    demo: Session, db_factory, committee
+) -> None:
+    job = make_job(demo, committee.id)
+
+    run_job(db_factory, job.id)
+
+    version = db_factory().get(RoutineVersion, reread(demo, job.id).result_version_id)
+    assert version.score is not None
+    assert sorted(version.score_detail) == ["S1", "S2", "S3", "S4"]
+    # The total is the weighted sum of the four parts.
+    assert version.score == sum(
+        part["penalty"] * part["weight"] for part in version.score_detail.values()
+    )
+
+
+def test_locked_cards_of_a_draft_stay_where_they_are(demo: Session, db_factory, committee) -> None:
+    """Generating from a draft must leave its locked cards alone."""
+    first = make_job(demo, committee.id)
+    run_job(db_factory, first.id)
+    draft_id = reread(demo, first.id).result_version_id
+
+    db = db_factory()
+    try:
+        pinned = db.scalars(
+            select(Placement).where(Placement.version_id == draft_id).order_by(Placement.card_id)
+        ).all()[:3]
+        for placement in pinned:
+            placement.is_locked = True
+        kept = {row.card_id: (row.day_id, row.period_id, row.room_id) for row in pinned}
+        db.commit()
+    finally:
+        db.close()
+
+    second = make_job(demo, committee.id, base_version_id=draft_id)
+    run_job(db_factory, second.id)
+
+    db = db_factory()
+    try:
+        again = db.scalars(
+            select(Placement).where(
+                Placement.version_id == reread(demo, second.id).result_version_id
+            )
+        ).all()
+        where = {row.card_id: (row.day_id, row.period_id, row.room_id) for row in again}
+    finally:
+        db.close()
+
+    assert len(kept) == 3
+    for card_id, slot in kept.items():
+        assert where[card_id] == slot
 
 
 def test_impossible_data_finishes_as_infeasible_with_no_routine(
