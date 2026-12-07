@@ -40,7 +40,10 @@ def validate(
     placements: list[Placement],
     settings: Settings | None = None,
 ) -> list[Violation]:
-    """Return every broken hard rule of H1 to H9, in rule order.
+    """Return every broken hard rule, in rule order.
+
+    H11 is missing from the list on purpose: a lock tells the next generation
+    what to leave alone, so it is not something a finished routine can break.
 
     `settings` says which switchable rules are on; it defaults to the settings
     that came with the problem.
@@ -61,6 +64,10 @@ def validate(
         found += _check_h8(problem, placed, cards)
     if rules.h9:
         found += _check_h9(problem, placed, cards)
+    if rules.h10:
+        found += _check_h10(problem, placed, cards)
+    if rules.h12:
+        found += _check_h12(problem, placed, cards)
     return sorted(found, key=lambda item: (item.rule, item.card_ids))
 
 
@@ -441,6 +448,114 @@ def _check_h9(
         text = f"{course} for {audience} is held twice on {day}."
         found.append(Violation("H9", unique, day, None, text))
     return found
+
+
+def _check_h10(
+    problem: Problem,
+    placed: list[Placement],
+    cards: dict[str, Card],
+) -> list[Violation]:
+    """H10: a room or a class is not used during its time off."""
+    rooms = _time_off_by_entity(problem, "room")
+    classes = _time_off_by_entity(problem, "class")
+
+    found: list[Violation] = []
+    for item in placed:
+        card = cards[item.card_id]
+        if item.room is not None:
+            period = _first_blocked_period(rooms.get(item.room, ()), card, item)
+            if period is not None:
+                found.append(
+                    Violation(
+                        "H10",
+                        (card.id,),
+                        item.day,
+                        period,
+                        f"{item.room} is reserved on {item.day}, period {period}, "
+                        f"but holds {card.course}.",
+                    )
+                )
+        for audience in card.audiences:
+            period = _first_blocked_period(classes.get(audience.class_id, ()), card, item)
+            if period is None:
+                continue
+            found.append(
+                Violation(
+                    "H10",
+                    (card.id,),
+                    item.day,
+                    period,
+                    f"{_class_label(problem, audience.class_id)} has time off on "
+                    f"{item.day}, period {period}, but has {card.course}.",
+                )
+            )
+    return found
+
+
+# H11 has no check here on purpose. A lock says what the next generation must
+# leave alone, which is an instruction to the solver rather than something one
+# can read off a finished routine. `domains.py` enforces it with filter D6.
+
+
+def _check_h12(
+    problem: Problem,
+    placed: list[Placement],
+    cards: dict[str, Card],
+) -> list[Violation]:
+    """H12: the room a lesson sits in has a seat for every student."""
+    seats = {room.id: room.capacity for room in problem.rooms if room.capacity is not None}
+
+    found: list[Violation] = []
+    for item in placed:
+        card = cards[item.card_id]
+        if item.room is None:
+            continue
+        holds = seats.get(item.room)
+        students = _students_of_card(problem, card)
+        # An unknown capacity or class size is not a violation; nobody has
+        # given us the number, so there is nothing to compare.
+        if holds is None or students is None or holds >= students:
+            continue
+        found.append(
+            Violation(
+                "H12",
+                (card.id,),
+                item.day,
+                item.start_period,
+                f"{item.room} has {holds} seats but {card.course} for "
+                f"{_audience_label(problem, card)} has {students} students.",
+            )
+        )
+    return found
+
+
+def _students_of_card(problem: Problem, card: Card) -> int | None:
+    """How many students sit in one card, or None when a size is missing."""
+    if not card.audiences:
+        return None
+    classes = {item.id: item for item in problem.classes}
+
+    total = 0
+    for audience in card.audiences:
+        student_class = classes.get(audience.class_id)
+        if student_class is None:
+            return None
+        if audience.group_id is None:
+            size = student_class.size
+        else:
+            size = next(
+                (
+                    group.size
+                    for division in student_class.divisions
+                    for group in division.groups
+                    if group.id == audience.group_id
+                ),
+                None,
+            )
+        if size is None:
+            return None
+        total += size
+    return total
 
 
 def _audience_key(card: Card) -> tuple[tuple[str, str], ...]:

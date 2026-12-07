@@ -475,6 +475,11 @@ def _why_no_slot(problem: Problem, card: Card, grid: _Grid) -> str:
     if card.length_periods > 1 and not grid.block_starts:
         return f"no block of {card.length_periods} periods"
 
+    # A lock is named first, because it is the one reason the committee can
+    # undo with a single click on the card.
+    if card.lock_day is not None:
+        return "the card is locked in a slot that is not allowed"
+
     if card.fixed_day is not None:
         away = _time_off_by_owner(problem, "teacher")
         for teacher in problem.teachers:
