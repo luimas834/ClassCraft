@@ -6,6 +6,7 @@
 
 import { ExternalLink, Menu as MenuIcon } from 'lucide-react'
 
+import JobChip from './JobChip.jsx'
 import UserMenu from './UserMenu.jsx'
 import IconButton from '../ui/IconButton.jsx'
 import { labels } from '../../lib/labels.js'
@@ -22,6 +23,7 @@ export default function TopBar({ user, onOpenMenu, onChangePassword, onSignOut }
       </p>
 
       <div className="ml-auto flex items-center gap-2">
+        <JobChip />
         <a
           href="/"
           target="_blank"
