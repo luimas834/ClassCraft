@@ -475,3 +475,206 @@ def _audience_label(problem: Problem, card: Card) -> str:
         name = _class_label(problem, audience.class_id)
         parts.append(f"{name} {audience.group_id}" if audience.group_id else name)
     return ", ".join(parts)
+
+
+# --- the preferences, counted again without the solver ---------------------
+#
+# `score` repeats the four penalties of Part 5.5 with plain loops. The solver
+# works out the same numbers from its own model, and `solve.py` refuses a
+# routine where the two disagree, so a mistake in the model cannot reach the
+# database unnoticed.
+
+
+@dataclass(frozen=True)
+class Score:
+    """How many preference points a routine costs, and where they came from."""
+
+    total: int
+    detail: dict[str, dict[str, int]]
+
+    def penalty(self, code: str) -> int:
+        """How many times one preference was broken, whatever its weight."""
+        return self.detail.get(code, {}).get("penalty", 0)
+
+
+def score(
+    problem: Problem,
+    placements: list[Placement],
+    settings: Settings | None = None,
+) -> Score:
+    """Count the four preferences and add them up with their weights.
+
+    A preference whose weight is zero is switched off: it is left out of the
+    breakdown entirely, exactly as the model leaves it out.
+    """
+    rules = problem.settings if settings is None else settings
+    cards = {card.id: card for card in problem.cards}
+    placed = [item for item in placements if item.card_id in cards]
+
+    weights = {
+        "S1": rules.s1_weight,
+        "S2": rules.s2_weight,
+        "S3": rules.s3_weight,
+        "S4": rules.s4_weight,
+    }
+    counters = {
+        "S1": lambda: _count_idle_gaps(problem, placed, cards),
+        "S2": lambda: _count_unwanted_times(problem, placed, cards),
+        "S3": lambda: _count_uneven_days(problem, placed, cards),
+        "S4": lambda: _count_long_runs(problem, placed, cards, rules.max_consecutive),
+    }
+
+    detail: dict[str, dict[str, int]] = {}
+    total = 0
+    for code, weight in weights.items():
+        if not weight:
+            continue
+        penalty = counters[code]()
+        detail[code] = {"penalty": penalty, "weight": weight}
+        total += penalty * weight
+    return Score(total=total, detail=detail)
+
+
+def _count_idle_gaps(
+    problem: Problem,
+    placed: list[Placement],
+    cards: dict[str, Card],
+) -> int:
+    """S1: free periods with a lesson both before and after them, same day."""
+    busy = _class_busy_periods(problem, placed, cards)
+    order = _periods_in_order(problem)
+
+    gaps = 0
+    for periods in busy.values():
+        if len(periods) < 2:
+            continue
+        first, last = min(periods), max(periods)
+        # Only the periods between the first and the last lesson of the day
+        # can be holes; a free period before or after them is not a gap.
+        gaps += sum(1 for period in order if period not in periods and first < period < last)
+    return gaps
+
+
+def _class_busy_periods(
+    problem: Problem,
+    placed: list[Placement],
+    cards: dict[str, Card],
+) -> dict[tuple[str, str, str], set[int]]:
+    """The periods each regular class is in a lesson, by class, week and day."""
+    regular = {item.id for item in problem.classes if item.kind == "regular"}
+
+    busy: dict[tuple[str, str, str], set[int]] = defaultdict(set)
+    for item in placed:
+        card = cards[item.card_id]
+        classes = {audience.class_id for audience in card.audiences} & regular
+        for class_id in classes:
+            for week in _weeks_of(card, item):
+                for period in _covered_periods(card, item):
+                    busy[(class_id, week, item.day)].add(period)
+    return busy
+
+
+def _count_unwanted_times(
+    problem: Problem,
+    placed: list[Placement],
+    cards: dict[str, Card],
+) -> int:
+    """S2: periods taught outside the slots a teacher asked for."""
+    wanted = _preferred_by_entity(problem, "teacher")
+    if not wanted:
+        return 0
+
+    cost = 0
+    for item in placed:
+        card = cards[item.card_id]
+        weeks = _weeks_of(card, item)
+        for teacher in card.teachers:
+            entries = wanted.get(teacher)
+            if not entries:
+                continue
+            for period in _covered_periods(card, item):
+                if not any(_blocks_slot(entry, item.day, period, weeks) for entry in entries):
+                    cost += 1
+    return cost
+
+
+def _preferred_by_entity(problem: Problem, entity_type: str) -> dict[str, tuple[TimeOff, ...]]:
+    """The slots each teacher asked for, by teacher id."""
+    collected: dict[str, list[TimeOff]] = defaultdict(list)
+    for entry in problem.time_off:
+        if entry.entity_type == entity_type and entry.preferred:
+            collected[entry.entity_id].append(entry)
+    return {key: tuple(value) for key, value in collected.items()}
+
+
+def _count_uneven_days(
+    problem: Problem,
+    placed: list[Placement],
+    cards: dict[str, Card],
+) -> int:
+    """S3: the busiest day of a class minus its quietest, added over classes."""
+    days = tuple(day.id for day in problem.days if day.active)
+    if len(days) < 2:
+        return 0
+
+    busy = _class_busy_periods(problem, placed, cards)
+    spread = 0
+    for class_id in (item.id for item in problem.classes if item.kind == "regular"):
+        # A period taught in week A only still fills that period of the day.
+        loads = [
+            len(set().union(*(busy.get((class_id, week, day), set()) for week in problem.weeks)))
+            for day in days
+        ]
+        spread += max(loads) - min(loads)
+    return spread
+
+
+def _count_long_runs(
+    problem: Problem,
+    placed: list[Placement],
+    cards: dict[str, Card],
+    max_consecutive: int,
+) -> int:
+    """S4: runs of periods a teacher teaches straight through without a break."""
+    windows = _consecutive_windows(problem, max_consecutive)
+    if not windows:
+        return 0
+
+    busy: dict[tuple[str, str, str], set[int]] = defaultdict(set)
+    for item in placed:
+        card = cards[item.card_id]
+        for teacher in card.teachers:
+            for week in _weeks_of(card, item):
+                for period in _covered_periods(card, item):
+                    busy[(teacher, week, item.day)].add(period)
+
+    return sum(
+        1
+        for periods in busy.values()
+        for window in windows
+        if all(period in periods for period in window)
+    )
+
+
+def _consecutive_windows(problem: Problem, max_consecutive: int) -> tuple[tuple[int, ...], ...]:
+    """Every run of one more period than the limit that no break interrupts."""
+    if max_consecutive < 1:
+        return ()
+    length = max_consecutive + 1
+    order = _periods_in_order(problem)
+    breaks = {period.id for period in problem.periods if period.break_after}
+
+    windows = []
+    for index in range(len(order) - length + 1):
+        window = order[index : index + length]
+        # A break after the last period does not interrupt the run; the
+        # teacher has already taught all of it by then.
+        if any(period in breaks for period in window[:-1]):
+            continue
+        windows.append(window)
+    return tuple(windows)
+
+
+def _periods_in_order(problem: Problem) -> tuple[int, ...]:
+    """The period numbers in the order the grid lists them."""
+    return tuple(period.id for period in problem.periods)
