@@ -21,7 +21,6 @@ from app.models import (
     Room,
     RoutineVersion,
     Teacher,
-    TimeOff,
     User,
 )
 from app.routers.checks import last_check
@@ -56,14 +55,26 @@ def _counts(db: Session) -> dict[str, int]:
 
 
 def _availability(db: Session) -> dict[str, Any]:
-    """How many teachers have said when they can teach."""
+    """How many teachers have said when they can teach.
+
+    Only real, active teachers are counted. A placeholder stands for "somebody
+    from another department, to be named later" and has nobody to ask, so
+    counting it would make the checklist look unfinished for ever.
+    """
     settings = settings_row(db)
-    total = db.scalar(select(func.count()).select_from(Teacher)) or 0
+    real = (
+        Teacher.is_active.is_(True),
+        Teacher.is_placeholder.is_(False),
+    )
+    total = db.scalar(select(func.count()).select_from(Teacher).where(*real)) or 0
+    # Submitting is an act, not a side effect of having time off: the
+    # committee may fill a teacher's grid in on their behalf without that
+    # counting as the teacher having answered.
     submitted = (
         db.scalar(
-            select(func.count(func.distinct(TimeOff.teacher_id))).where(
-                TimeOff.teacher_id.is_not(None)
-            )
+            select(func.count())
+            .select_from(Teacher)
+            .where(*real, Teacher.availability_submitted_at.is_not(None))
         )
         or 0
     )
