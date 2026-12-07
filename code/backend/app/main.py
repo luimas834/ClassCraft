@@ -14,6 +14,7 @@ from app.routers import (
     dashboard,
     grid,
     health,
+    imports,
     jobs,
     lessons,
     public,
@@ -57,3 +58,4 @@ app.include_router(rules.router, prefix=API_PREFIX)
 app.include_router(settings_routes.router, prefix=API_PREFIX)
 app.include_router(dashboard.router, prefix=API_PREFIX)
 app.include_router(public.router, prefix=API_PREFIX)
+app.include_router(imports.router, prefix=API_PREFIX)
