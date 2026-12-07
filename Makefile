@@ -71,6 +71,12 @@ seed-demo:
 seed-iut:
 	docker compose run --rm backend python -m app.services.seed --dataset iut
 
+# Rebuild the Excel template the import wizard hands out. Run it after a
+# column of Part 6.7 changes; the file itself is committed.
+import-template:
+	docker compose run --rm --no-deps \
+		-v "$(CURDIR)/scripts:/scripts:ro" backend python /scripts/make_import_template.py
+
 # Measure the solver on the three test instances and print one line each. The
 # script lives outside the backend folder, so it is mounted in next to the code.
 benchmark:
