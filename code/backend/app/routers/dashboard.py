@@ -44,6 +44,9 @@ def _counts(db: Session) -> dict[str, int]:
     def how_many(model) -> int:
         return db.scalar(select(func.count()).select_from(model)) or 0
 
+    def missing(model, column) -> int:
+        return db.scalar(select(func.count()).select_from(model).where(column.is_(None))) or 0
+
     return {
         "teachers": how_many(Teacher),
         "rooms": how_many(Room),
@@ -51,6 +54,10 @@ def _counts(db: Session) -> dict[str, int]:
         "courses": how_many(Course),
         "lessons": how_many(Lesson),
         "cards": how_many(Card),
+        # The room-size rule cannot be checked where a size is unknown, so the
+        # Rules screen says how much is missing before anyone switches it on.
+        "classes_without_size": missing(Klass, Klass.size),
+        "rooms_without_capacity": missing(Room, Room.capacity),
     }
 
 

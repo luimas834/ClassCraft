@@ -31,6 +31,9 @@ def test_an_empty_database_has_every_count_at_zero(client: TestClient, committee
         "courses": 0,
         "lessons": 0,
         "cards": 0,
+        # Nothing exists yet, so nothing is missing a size either.
+        "classes_without_size": 0,
+        "rooms_without_capacity": 0,
     }
     assert body["latest_draft"] is None
     assert body["published"] is None
