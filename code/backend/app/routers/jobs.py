@@ -18,6 +18,7 @@ from app.audit import log_activity
 from app.deps import CommitteeUser, DbSession
 from app.models import ConstraintSetting, GenerationJob, RoutineVersion
 from app.pagination import Paging, paginate
+from app.routers.checks import blocking_errors
 from app.schemas.job import JobCreate, JobStop
 
 router = APIRouter(tags=["jobs"])
@@ -94,6 +95,18 @@ def create_job(
         # leave a row nobody ever picks up.
         raise errors.validation_error(
             {"kind": "Only generation can be started at the moment."},
+        )
+
+    # Part 5.9: a search that cannot possibly succeed is not started. The
+    # sentences travel with the refusal, so the screen can list them at once.
+    problems = blocking_errors(db)
+    if problems:
+        raise errors.AppError(
+            422,
+            "check_failed",
+            "Fix the errors found by Check data first.",
+            fields=None,
+            extra={"items": problems},
         )
 
     base_version = None

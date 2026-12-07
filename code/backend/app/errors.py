@@ -19,6 +19,8 @@ class AppError(Exception):
 
     `fields` maps a field name to its own message, so a form can mark the
     offending input. It stays empty for errors that belong to no single field.
+    `extra` carries the few answers that need more than a sentence, such as
+    the list of findings behind a `check_failed`.
     """
 
     def __init__(
@@ -27,19 +29,28 @@ class AppError(Exception):
         code: str,
         message: str,
         fields: dict[str, str] | None = None,
+        extra: dict[str, object] | None = None,
     ) -> None:
         super().__init__(message)
         self.status = status
         self.code = code
         self.message = message
         self.fields = fields or {}
+        self.extra = extra or {}
 
 
-def error_body(code: str, message: str, fields: dict[str, str] | None = None) -> dict:
+def error_body(
+    code: str,
+    message: str,
+    fields: dict[str, str] | None = None,
+    extra: dict[str, object] | None = None,
+) -> dict:
     """Build the body of Part 3.2. `fields` is left out when it is empty."""
     error: dict[str, object] = {"code": code, "message": message}
     if fields:
         error["fields"] = fields
+    if extra:
+        error.update(extra)
     return {"error": error}
 
 
@@ -103,7 +114,7 @@ def install_error_handlers(app: FastAPI) -> None:
     def handle_app_error(request: Request, error: AppError) -> JSONResponse:
         return JSONResponse(
             status_code=error.status,
-            content=error_body(error.code, error.message, error.fields),
+            content=error_body(error.code, error.message, error.fields, error.extra),
         )
 
     @app.exception_handler(RequestValidationError)

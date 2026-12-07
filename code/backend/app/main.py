@@ -8,6 +8,7 @@ from app.config import settings
 from app.errors import install_error_handlers
 from app.routers import (
     auth,
+    checks,
     classes,
     courses,
     grid,
@@ -43,4 +44,5 @@ app.include_router(courses.router, prefix=API_PREFIX)
 app.include_router(lessons.router, prefix=API_PREFIX)
 app.include_router(routines.router, prefix=API_PREFIX)
 app.include_router(time_off.router, prefix=API_PREFIX)
+app.include_router(checks.router, prefix=API_PREFIX)
 app.include_router(jobs.router, prefix=API_PREFIX)
