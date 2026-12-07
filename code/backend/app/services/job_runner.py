@@ -10,6 +10,7 @@ import logging
 from collections.abc import Callable
 from datetime import UTC, datetime
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import GenerationJob, RoutineVersion, User
@@ -35,10 +36,19 @@ def _now() -> datetime:
 
 
 def _claim(db_factory: DbFactory, job_id: int) -> bool:
-    """Mark the job as running. False when it is not ours to run."""
+    """Mark the job as running. False when it is not ours to run.
+
+    The row is locked while it is read, and a lock somebody else holds is
+    skipped rather than waited for. Reading and marking therefore happen in
+    one step, so two workers can never both believe the job is theirs.
+    """
     db = db_factory()
     try:
-        job = db.get(GenerationJob, job_id)
+        job = db.scalars(
+            select(GenerationJob)
+            .where(GenerationJob.id == job_id)
+            .with_for_update(skip_locked=True)
+        ).first()
         if job is None or job.status != "queued":
             return False
 
