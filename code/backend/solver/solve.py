@@ -169,7 +169,7 @@ def solve(
         time_limit=time_limit,
         workers=workers,
         seed=seed,
-        phase="placing",
+        phase="searching",
         on_progress=on_progress,
         should_stop=should_stop,
     )
