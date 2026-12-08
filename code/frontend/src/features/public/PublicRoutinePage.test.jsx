@@ -165,14 +165,24 @@ describe('the day list on a phone', () => {
   })
 
   it('shows the week badge of an alternate-week lesson', () => {
-    render(
-      <MemoryRouter>
-        <DayList view={view} cards={view.cards} viewKind="class" week="both" />
-      </MemoryRouter>,
-    )
+    // The list opens on today, and both lessons of this fixture are on
+    // Monday, so the clock is pinned to a Monday. Without that the test
+    // passes once a week and fails on the other six days.
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-07T09:00:00'))
 
-    expect(screen.getByText('B')).toBeInTheDocument()
-    expect(screen.getByText('08:00–09:15')).toBeInTheDocument()
+    try {
+      render(
+        <MemoryRouter>
+          <DayList view={view} cards={view.cards} viewKind="class" week="both" />
+        </MemoryRouter>,
+      )
+
+      expect(screen.getByText('B')).toBeInTheDocument()
+      expect(screen.getByText('08:00–09:15')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('says plainly when a day is empty', () => {
