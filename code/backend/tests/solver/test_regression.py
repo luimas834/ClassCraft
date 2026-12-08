@@ -147,14 +147,32 @@ def test_the_preferences_reach_the_score_we_recorded():
 
 
 def test_the_same_seed_and_one_worker_give_the_same_answer_twice():
-    """Determinism, so a failing test can be reproduced instead of guessed at."""
+    """Determinism, so a failing test can be reproduced instead of guessed at.
+
+    One worker and a fixed seed, because several workers race each other and
+    whichever answers first decides the result.
+
+    The preferences are switched off, and that is the point of the test rather
+    than a shortcut. The improving phase is an anytime search: it keeps
+    looking until the clock runs out, so where it stops depends on how busy
+    the machine was, and two runs of it can disagree however equal their seeds
+    are. The feasibility phase stops when it has *proved* its answer, so it is
+    reproducible, and that is what a failing test needs in order to be looked
+    into at all.
+    """
     problem, _ = load_problem(FIXTURES / "medium.json")
 
-    first = solve(problem, time_limit=20.0, workers=1, seed=1)
-    second = solve(problem, time_limit=20.0, workers=1, seed=1)
+    first = solve(problem, time_limit=20.0, workers=1, seed=1, use_preferences=False)
+    second = solve(problem, time_limit=20.0, workers=1, seed=1, use_preferences=False)
 
-    assert first.score == second.score
+    assert first.outcome == second.outcome == "optimal"
     assert _as_rows(first) == _as_rows(second)
+    # The same routine must of course cost the same, whoever asks.
+    settings = problem.settings
+    assert (
+        score(problem, list(first.placements), settings).total
+        == score(problem, list(second.placements), settings).total
+    )
 
 
 def _as_rows(result: SolveResult) -> list[tuple]:
