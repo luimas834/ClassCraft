@@ -21,7 +21,6 @@ from app.models import (
     Room,
     RoutineVersion,
     Teacher,
-    TimeOff,
     User,
 )
 from app.routers.checks import last_check
@@ -45,6 +44,9 @@ def _counts(db: Session) -> dict[str, int]:
     def how_many(model) -> int:
         return db.scalar(select(func.count()).select_from(model)) or 0
 
+    def missing(model, column) -> int:
+        return db.scalar(select(func.count()).select_from(model).where(column.is_(None))) or 0
+
     return {
         "teachers": how_many(Teacher),
         "rooms": how_many(Room),
@@ -52,18 +54,34 @@ def _counts(db: Session) -> dict[str, int]:
         "courses": how_many(Course),
         "lessons": how_many(Lesson),
         "cards": how_many(Card),
+        # The room-size rule cannot be checked where a size is unknown, so the
+        # Rules screen says how much is missing before anyone switches it on.
+        "classes_without_size": missing(Klass, Klass.size),
+        "rooms_without_capacity": missing(Room, Room.capacity),
     }
 
 
 def _availability(db: Session) -> dict[str, Any]:
-    """How many teachers have said when they can teach."""
+    """How many teachers have said when they can teach.
+
+    Only real, active teachers are counted. A placeholder stands for "somebody
+    from another department, to be named later" and has nobody to ask, so
+    counting it would make the checklist look unfinished for ever.
+    """
     settings = settings_row(db)
-    total = db.scalar(select(func.count()).select_from(Teacher)) or 0
+    real = (
+        Teacher.is_active.is_(True),
+        Teacher.is_placeholder.is_(False),
+    )
+    total = db.scalar(select(func.count()).select_from(Teacher).where(*real)) or 0
+    # Submitting is an act, not a side effect of having time off: the
+    # committee may fill a teacher's grid in on their behalf without that
+    # counting as the teacher having answered.
     submitted = (
         db.scalar(
-            select(func.count(func.distinct(TimeOff.teacher_id))).where(
-                TimeOff.teacher_id.is_not(None)
-            )
+            select(func.count())
+            .select_from(Teacher)
+            .where(*real, Teacher.availability_submitted_at.is_not(None))
         )
         or 0
     )

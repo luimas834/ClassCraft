@@ -124,7 +124,19 @@ def test_a_card_whose_room_is_never_free_has_no_slot() -> None:
     )
     found = run_checks(a_problem(cards=(a_card(room_group="p1"),), time_off=away))
 
-    assert "PC-04" not in [item.code for item in found]
+    sentence = next(item.sentence for item in found if item.code == "PC-04")
+    assert sentence == (
+        "CSE 4105 for CSE1-S1 has no possible slot: " "no room of Classrooms is free of time off."
+    )
+
+
+def test_a_card_locked_into_a_slot_it_may_not_use_says_so() -> None:
+    card = a_card(room_group="p1", lock_day="1", lock_period=2, lock_room="r1")
+    away = (TimeOff(entity_type="room", entity_id="r1", day="1", period=2),)
+    found = run_checks(a_problem(cards=(card,), time_off=away))
+
+    sentence = next(item.sentence for item in found if item.code == "PC-04")
+    assert sentence.endswith("the card is locked in a slot that is not allowed.")
 
 
 def test_a_teacher_with_no_free_period_is_reported() -> None:

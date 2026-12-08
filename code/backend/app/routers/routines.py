@@ -1,4 +1,4 @@
-"""Routine version read and metadata API (IT-19)."""
+"""Reading routine versions, and changing a draft card by card."""
 
 from typing import Annotated, Any
 
@@ -10,8 +10,15 @@ from app import errors
 from app.audit import log_activity
 from app.deps import CommitteeUser, DbSession
 from app.models import Placement, RoutineVersion, User
-from app.schemas.routine import RoutineCreate, RoutinePatch
-from app.services.problem_builder import problems_of, unplaced_count
+from app.schemas.routine import (
+    LockAllPut,
+    LockPut,
+    PlacementPut,
+    RoutineCreate,
+    RoutinePatch,
+)
+from app.services import editing
+from app.services.problem_builder import problems_of, score_of, unplaced_count
 from app.services.publish import publish
 from app.services.routine_view import build
 
@@ -45,6 +52,7 @@ def _list_output(db: Session, version: RoutineVersion) -> dict[str, Any]:
     output = _version_output(version)
     # Two numbers the Routines list shows next to every version: how many
     # rules it breaks, and how many cards still have no slot.
+    output["score"] = score_of(db, version)[0]
     output["problems"] = len(problems_of(db, version))
     output["unplaced"] = unplaced_count(db, version.id)
     # SCR-23 prints "Generated · A. Herok", so the names travel with the row
@@ -220,3 +228,119 @@ def delete_routine(
         None,
     )
     db.commit()
+
+
+# --- editing a draft, card by card (IT-45) ---------------------------------
+
+
+@router.get("/routines/{version_id}/cards/{card_id}/options")
+def card_options(
+    version_id: int,
+    card_id: int,
+    db: DbSession,
+    committee: CommitteeUser,
+) -> dict:
+    """Label every slot of the grid for one card: free, clash or blocked."""
+    version = editing.draft_for_editing(db, version_id)
+    return editing.options_for(db, version, card_id)
+
+
+@router.put("/routines/{version_id}/placements/{card_id}")
+def move_placement(
+    version_id: int,
+    card_id: int,
+    body: PlacementPut,
+    db: DbSession,
+    committee: CommitteeUser,
+) -> dict:
+    """Move one card to one slot."""
+    version = editing.draft_for_editing(db, version_id)
+    editing.check_revision(version, body.revision)
+
+    written = editing.move(
+        db,
+        version,
+        card_id,
+        day_id=body.day_id,
+        period_id=body.period_id,
+        room_id=body.room_id,
+        force=body.force,
+    )
+    log_activity(
+        db,
+        committee,
+        "routine.edited",
+        f"Moved a lesson in {version.name}.",
+        "routine",
+        version.id,
+    )
+    db.commit()
+    return {
+        "revision": written.revision,
+        "placement": written.placement,
+        "problems": written.problems,
+    }
+
+
+@router.delete("/routines/{version_id}/placements/{card_id}")
+def unplace_card(
+    version_id: int,
+    card_id: int,
+    db: DbSession,
+    committee: CommitteeUser,
+    revision: Annotated[int, Query()],
+) -> dict:
+    """Take one card off the grid and leave it unplaced."""
+    version = editing.draft_for_editing(db, version_id)
+    editing.check_revision(version, revision)
+
+    written = editing.unplace(db, version, card_id)
+    log_activity(
+        db,
+        committee,
+        "routine.edited",
+        f"Took a lesson off the grid in {version.name}.",
+        "routine",
+        version.id,
+    )
+    db.commit()
+    return {"revision": written.revision, "problems": written.problems}
+
+
+@router.post("/routines/{version_id}/placements/{card_id}/lock")
+def lock_card(
+    version_id: int,
+    card_id: int,
+    body: LockPut,
+    db: DbSession,
+    committee: CommitteeUser,
+) -> dict:
+    """Pin one card where it is, so the next generation leaves it alone."""
+    version = editing.draft_for_editing(db, version_id)
+    editing.check_revision(version, body.revision)
+
+    written = editing.set_lock(db, version, card_id, body.locked)
+    db.commit()
+    return {"revision": written.revision, "placement": written.placement}
+
+
+@router.post("/routines/{version_id}/lock-all")
+def lock_every_card(
+    version_id: int,
+    body: LockAllPut,
+    db: DbSession,
+    committee: CommitteeUser,
+) -> dict:
+    """Lock or unlock every card, or only those of one class or teacher."""
+    version = editing.draft_for_editing(db, version_id)
+    editing.check_revision(version, body.revision)
+
+    written = editing.set_lock_on_many(
+        db,
+        version,
+        body.locked,
+        class_id=body.class_id,
+        teacher_id=body.teacher_id,
+    )
+    db.commit()
+    return {"revision": written.revision, "changed": written.changed}

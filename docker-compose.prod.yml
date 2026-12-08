@@ -1,0 +1,84 @@
+# The production stack: the database, the backend, the worker and the web server.
+#
+# The same code as development, packed differently. Nothing is mounted, so a
+# container runs the code that was built into its image and an edit on the
+# server changes nothing until it is rebuilt. Only the web ports are
+# published: the database and the backend are reachable only from inside this
+# stack. Every service comes back by itself after a crash or a reboot.
+#
+# Start it with `make prod-up`. Read the "Deploy" section of the README first:
+# the values in `.env` have to be real before this is reachable from outside.
+
+services:
+  db:
+    image: postgres:17
+    env_file: .env
+    # No published port. Nothing outside this stack has any business talking
+    # to the database.
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./code/backend
+    env_file: .env
+    # Two Uvicorn processes: one answers while the other is busy. The solver
+    # itself runs in the worker, so the API stays quick whatever it is doing.
+    command:
+      - "uvicorn"
+      - "app.main:app"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8000"
+      - "--workers"
+      - "2"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8000/api/v1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # The same image as the backend with a different command. It waits for the
+  # backend to be healthy, which is also how it knows the migrations are done.
+  worker:
+    build: ./code/backend
+    env_file: .env
+    command: ["python", "-m", "app.worker"]
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./code/frontend
+      target: prod
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    volumes:
+      # The certificates Caddy obtains, so a restart does not ask for new ones
+      # and run into Let's Encrypt's rate limit.
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  db_data:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A HAND-MADE sample, not a real export.
+
+  This file was written from the structure described in Part 2.3 of the
+  roadmap (ASSUMPTION A-02). Nobody has seen the department's real aSc export
+  yet, so every element and attribute name below is a guess that happens to
+  match the documentation, and the real file may differ in any of them.
+
+  It is here so that the inspection script can be tested and so that IT-60 has
+  something to parse while waiting. It must be REPLACED by a cut-down,
+  anonymised copy of the real export as soon as one arrives, and no conclusion
+  about aSc should ever be drawn from this file.
+
+  Two classes, five lessons and their cards. The names are invented.
+-->
+<timetable version="2012" importtype="database" options="idprefix:">
+  <periods>
+    <period name="1" short="1" period="1" starttime="8:00" endtime="8:50"/>
+    <period name="2" short="2" period="2" starttime="8:50" endtime="9:40"/>
+    <period name="3" short="3" period="3" starttime="9:50" endtime="10:40"/>
+    <period name="4" short="4" period="4" starttime="10:40" endtime="11:30"/>
+    <period name="5" short="5" period="5" starttime="12:30" endtime="13:20"/>
+    <period name="6" short="6" period="6" starttime="13:20" endtime="14:10"/>
+  </periods>
+
+  <daysdefs options="canadd,canremove,canupdate" columns="name,short,days">
+    <daysdef id="D1" name="Sunday" short="Sun" days="100000"/>
+    <daysdef id="D2" name="Monday" short="Mon" days="010000"/>
+    <daysdef id="D3" name="Tuesday" short="Tue" days="001000"/>
+    <daysdef id="D4" name="Wednesday" short="Wed" days="000100"/>
+    <daysdef id="D5" name="Thursday" short="Thu" days="000010"/>
+  </daysdefs>
+
+  <weeksdefs options="canadd,canremove,canupdate" columns="name,short,weeks">
+    <weeksdef id="W0" name="Every week" short="E" weeks="11"/>
+    <weeksdef id="W1" name="Week A" short="A" weeks="10"/>
+    <weeksdef id="W2" name="Week B" short="B" weeks="01"/>
+  </weeksdefs>
+
+  <subjects options="canadd,canremove,canupdate" columns="name,short">
+    <subject id="S1" name="Computer Networks" short="CSE 4105"/>
+    <subject id="S2" name="Computer Networks Lab" short="CSE 4106"/>
+    <subject id="S3" name="Software Engineering" short="SWE 4101"/>
+  </subjects>
+
+  <teachers options="canadd,canremove,canupdate" columns="name,short,email">
+    <teacher id="T1" name="First Teacher" short="FT" email=""/>
+    <teacher id="T2" name="Second Teacher" short="ST" email=""/>
+    <teacher id="T3" name="Third Teacher" short="TT" email=""/>
+  </teachers>
+
+  <classrooms options="canadd,canremove,canupdate" columns="name,short,capacity">
+    <classroom id="R1" name="Room 301" short="R-301" capacity="60"/>
+    <classroom id="R2" name="Room 302" short="R-302" capacity="60"/>
+    <classroom id="R3" name="Network Lab" short="L-Net" capacity="30"/>
+  </classrooms>
+
+  <classes options="canadd,canremove,canupdate" columns="name,short,teacherid">
+    <class id="C1" name="CSE 1st semester section 1" short="CSE1-S1" teacherid=""/>
+    <class id="C2" name="SWE 1st semester" short="SWE1" teacherid=""/>
+  </classes>
+
+  <groups options="canadd,canremove,canupdate" columns="classid,name,entireclass,divisiontag">
+    <group id="G1" classid="C1" name="Entire class" entireclass="1" divisiontag="0"/>
+    <group id="G2" classid="C1" name="Group A" entireclass="0" divisiontag="1"/>
+    <group id="G3" classid="C1" name="Group B" entireclass="0" divisiontag="1"/>
+    <group id="G4" classid="C2" name="Entire class" entireclass="1" divisiontag="0"/>
+  </groups>
+
+  <lessons options="canadd,canremove,canupdate"
+           columns="subjectid,teacherids,classids,groupids,periodspercard,periodsperweek,classroomids,weeksdefid,daysdefid">
+    <lesson id="L1" subjectid="S1" teacherids="T1" classids="C1" groupids="G1"
+            periodspercard="1" periodsperweek="3" classroomids="R1,R2"
+            weeksdefid="W0" daysdefid=""/>
+    <lesson id="L2" subjectid="S2" teacherids="T1,T2" classids="C1" groupids="G2"
+            periodspercard="2" periodsperweek="2" classroomids="R3"
+            weeksdefid="W0" daysdefid=""/>
+    <lesson id="L3" subjectid="S2" teacherids="T2" classids="C1" groupids="G3"
+            periodspercard="2" periodsperweek="2" classroomids="R3"
+            weeksdefid="W0" daysdefid=""/>
+    <lesson id="L4" subjectid="S3" teacherids="T3" classids="C2" groupids="G4"
+            periodspercard="1" periodsperweek="2" classroomids="R2"
+            weeksdefid="W0" daysdefid=""/>
+    <lesson id="L5" subjectid="S1" teacherids="T3" classids="C2" groupids="G4"
+            periodspercard="1" periodsperweek="1" classroomids="R1"
+            weeksdefid="W1" daysdefid=""/>
+  </lessons>
+
+  <cards options="canadd,canremove,canupdate" columns="lessonid,period,day,classroomids,locked">
+    <card lessonid="L1" period="1" day="100000" classroomids="R1" locked="0"/>
+    <card lessonid="L1" period="3" day="001000" classroomids="R1" locked="0"/>
+    <card lessonid="L1" period="2" day="000100" classroomids="R2" locked="0"/>
+    <card lessonid="L2" period="5" day="010000" classroomids="R3" locked="0"/>
+    <card lessonid="L3" period="3" day="000010" classroomids="R3" locked="0"/>
+    <card lessonid="L4" period="1" day="010000" classroomids="R2" locked="1"/>
+    <card lessonid="L4" period="4" day="000010" classroomids="R2" locked="0"/>
+    <card lessonid="L5" period="6" day="001000" classroomids="R1" locked="0"/>
+  </cards>
+</timetable>

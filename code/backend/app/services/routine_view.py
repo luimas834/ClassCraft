@@ -22,7 +22,7 @@ from app.models import (
     Teacher,
 )
 from app.models.routine import RoutineVersion
-from app.services.problem_builder import problems_of
+from app.services.problem_builder import problems_of, score_of
 
 
 def build(db: Session, version: RoutineVersion) -> dict:
@@ -153,6 +153,8 @@ def build(db: Session, version: RoutineVersion) -> dict:
             }
         )
 
+    live_score, live_detail = score_of(db, version)
+
     return {
         "version": {
             "id": version.id,
@@ -160,8 +162,8 @@ def build(db: Session, version: RoutineVersion) -> dict:
             "name": version.name,
             "status": version.status,
             "revision": version.revision,
-            "score": version.score,
-            "score_detail": version.score_detail,
+            "score": live_score,
+            "score_detail": live_detail,
             "published_at": version.published_at,
             "published_by": version.published_by,
         },

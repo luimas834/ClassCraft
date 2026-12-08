@@ -1,9 +1,14 @@
-# Short commands for the development stack.
+# Short commands for the development stack, and for the production one.
 # Each one is a single docker compose line, so it also works by hand.
-# More commands (migrations, the worker, seed data) arrive with later iterations.
+#
+# Every production command names docker-compose.prod.yml, so it can never be
+# confused with the development stack even on the same machine.
+
+PROD = docker compose -f docker-compose.prod.yml
 
 .PHONY: up down logs psql shell migrate migration lint test test-backend test-solver \
-        test-frontend benchmark seed-demo seed-iut restart-worker import-template
+        test-frontend benchmark seed-demo seed-iut restart-worker import-template \
+        prod-up prod-down prod-logs prod-ps prod-deploy
 
 # Start the database, the backend and the frontend in the background.
 up:
@@ -82,3 +87,44 @@ import-template:
 benchmark:
 	docker compose run --rm --no-deps \
 		-v "$(CURDIR)/scripts:/scripts:ro" backend python /scripts/benchmark.py
+
+# --- the production stack --------------------------------------------------
+#
+# Read the "Deploy" section of the README before the first run. The values in
+# .env have to be real ones, or the site goes up with the example password
+# still in it.
+
+# Build the images and start the production stack in the background.
+prod-up:
+	$(PROD) up -d --build
+	@echo
+	@echo "Starting. Watch it come up with: make prod-ps"
+
+# Stop it. The database keeps its files, and so do the HTTPS certificates.
+prod-down:
+	$(PROD) down
+
+# Follow what the four services are printing.
+prod-logs:
+	$(PROD) logs -f
+
+# Which services are up, and whether each is healthy yet.
+prod-ps:
+	$(PROD) ps
+
+# Update a running server to the code that is checked out. The migrations run
+# by themselves when the backend starts.
+prod-deploy:
+	git pull --ff-only
+	$(PROD) build
+	$(PROD) up -d
+	@echo
+	@echo "Waiting for the backend to answer…"
+	@$(PROD) exec -T backend sh -c 'for i in $$(seq 1 30); do \
+		if curl --fail --silent http://localhost:8000/api/v1/health >/dev/null; then \
+			echo "The backend is healthy."; exit 0; \
+		fi; \
+		sleep 2; \
+	done; \
+	echo "The backend did not answer in 60 seconds. Look at: make prod-logs"; exit 1'
+	@$(PROD) ps

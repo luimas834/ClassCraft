@@ -150,7 +150,9 @@ def _generate(db_factory: DbFactory, job_id: int) -> None:
     try:
         job = db.get(GenerationJob, job_id)
         time_limit = float(job.time_limit_seconds)
-        problem = build_problem(db)
+        use_preferences = bool((job.params or {}).get("use_preferences", True))
+        # Generating from a draft keeps whatever the committee locked in it.
+        problem = build_problem(db, base_version_id=job.base_version_id)
     finally:
         db.close()
 
@@ -160,17 +162,18 @@ def _generate(db_factory: DbFactory, job_id: int) -> None:
         _settle(db_factory, job_id, "cancelled")
         return
 
-    # Phase 2: search with the hard rules only.
+    # Phase 2 looks for a routine that breaks no hard rule, and phase 3
+    # spends whatever time is left making it nicer. `solve` runs both and
+    # reports which one it is in, so the screen can say so.
     _write_progress(db_factory, job_id, {"phase": "searching", "solutions": 0})
     result = solve(
         problem,
         time_limit=time_limit,
+        use_preferences=use_preferences,
         on_progress=lambda update: _write_progress(db_factory, job_id, update),
         should_stop=lambda: _heartbeat_and_stop_mode(db_factory, job_id),
     )
 
-    # Phase 3 improves the routine against the preferences. There are no
-    # preferences yet (IT-41 adds them), so it is skipped on purpose.
     _finish(db_factory, job_id, result)
 
 

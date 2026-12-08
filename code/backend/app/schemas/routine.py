@@ -28,3 +28,32 @@ class RoutinePatch(BaseModel):
             if not value:
                 raise ValueError("Enter a routine name.")
         return value
+
+
+class PlacementPut(BaseModel):
+    """Where one card should go, and the state of the draft it was dragged in."""
+
+    day_id: int
+    period_id: int
+    # Left out, the server keeps the room the card already has when it is free
+    # and otherwise takes the first free room of the lesson's group.
+    room_id: int | None = None
+    revision: int
+    # True after the committee answered "Place anyway" to a clash warning.
+    force: bool = False
+
+
+class LockPut(BaseModel):
+    """Whether one card is pinned where it is."""
+
+    locked: bool
+    revision: int
+
+
+class LockAllPut(BaseModel):
+    """Lock or unlock many cards at once, optionally within one view."""
+
+    locked: bool
+    revision: int
+    class_id: int | None = None
+    teacher_id: int | None = None

@@ -7,9 +7,10 @@
 CLAUDE.md
 ROADMAP.md
 *.local.md
-# Helper scripts stay out, except the benchmark, whose numbers go into /doc.
+# Helper scripts stay out, except the two whose output goes into /doc.
 scripts/*
 !scripts/benchmark.py
+!scripts/inspect_asc_xml.py
 doc/session-notes/
 
 # Python
