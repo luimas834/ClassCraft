@@ -1,10 +1,4 @@
-"""Runs one generation job from start to finish and writes down what happened.
-
-A job is a row in `generation_jobs`. This module is the only thing that moves
-that row through the life cycle of Part 3.3: queued, running, and then
-finished, cancelled or failed. Every write is its own short transaction, so
-the browser asking "how far are you?" always reads a settled row.
-"""
+"""Runs generation and explanation jobs from start to finish."""
 
 import logging
 from collections.abc import Callable
@@ -14,34 +8,28 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import GenerationJob, RoutineVersion, User
-from app.services.problem_builder import build_problem, save_result
+from app.services.problem_builder import (
+    build_problem,
+    save_result,
+    settings_from_snapshot,
+)
+from solver.explain import RULE_DESCRIPTIONS, explain_infeasibility
 from solver.solve import SolveResult, solve
 
 logger = logging.getLogger(__name__)
 
-# A session maker: called with no arguments, it hands back a fresh session.
 DbFactory = Callable[[], Session]
 
-# Outcomes that come with a routine worth keeping.
 _WITH_A_ROUTINE = ("optimal", "feasible")
-
-# What a member reads when something went wrong inside the solver. The real
-# traceback goes to the log, because it means nothing to a committee member.
 _FAILED_MESSAGE = "Something went wrong while generating. Please try again."
 
 
 def _now() -> datetime:
-    """The present moment, in UTC, the way every stored time is."""
     return datetime.now(UTC)
 
 
 def _claim(db_factory: DbFactory, job_id: int) -> bool:
-    """Mark the job as running. False when it is not ours to run.
-
-    The row is locked while it is read, and a lock somebody else holds is
-    skipped rather than waited for. Reading and marking therefore happen in
-    one step, so two workers can never both believe the job is theirs.
-    """
+    """Claim a supported queued job."""
     db = db_factory()
     try:
         job = db.scalars(
@@ -49,13 +37,16 @@ def _claim(db_factory: DbFactory, job_id: int) -> bool:
             .where(GenerationJob.id == job_id)
             .with_for_update(skip_locked=True)
         ).first()
+
         if job is None or job.status != "queued":
             return False
 
-        if job.kind != "generate":
-            # Explaining and repairing arrive in IT-51 and IT-61. Until then a
-            # job of that kind is left queued rather than run wrongly.
-            logger.info("Job %s is of kind %s, which this runner cannot do.", job_id, job.kind)
+        if job.kind not in ("generate", "explain"):
+            logger.info(
+                "Job %s is of unsupported kind %s.",
+                job_id,
+                job.kind,
+            )
             return False
 
         job.status = "running"
@@ -69,7 +60,6 @@ def _claim(db_factory: DbFactory, job_id: int) -> bool:
 
 
 def _write_progress(db_factory: DbFactory, job_id: int, progress: dict) -> None:
-    """Store what the job is doing now, and say that it is still alive."""
     db = db_factory()
     try:
         job = db.get(GenerationJob, job_id)
@@ -83,16 +73,12 @@ def _write_progress(db_factory: DbFactory, job_id: int, progress: dict) -> None:
 
 
 def _heartbeat_and_stop_mode(db_factory: DbFactory, job_id: int) -> str | None:
-    """Say the job is alive, and report whether somebody asked it to stop.
-
-    The solver calls this every two seconds from its watcher thread, which is
-    the heartbeat of Part 3.3 and the stop check in one reading of the row.
-    """
     db = db_factory()
     try:
         job = db.get(GenerationJob, job_id)
         if job is None:
             return "discard"
+
         job.heartbeat_at = _now()
         mode = job.stop_mode
         db.commit()
@@ -108,17 +94,23 @@ def _settle(
     outcome: str | None = None,
     version: RoutineVersion | None = None,
     error: str | None = None,
+    explanation: dict | None = None,
 ) -> None:
-    """Write the last word on this job: how it ended and what it produced."""
+    """Persist the final job state and any explanation."""
     db = db_factory()
     try:
         job = db.get(GenerationJob, job_id)
         if job is None:
             return
+
         job.status = status
         job.outcome = outcome
         job.error = error
         job.result_version_id = version.id if version is not None else None
+
+        if explanation is not None:
+            job.explanation = explanation
+
         job.finished_at = _now()
         job.heartbeat_at = _now()
         db.commit()
@@ -131,7 +123,6 @@ def _save_the_routine(
     job_id: int,
     result: SolveResult,
 ) -> RoutineVersion:
-    """Write the routine the solver found as a new draft version."""
     db = db_factory()
     try:
         job = db.get(GenerationJob, job_id)
@@ -144,28 +135,23 @@ def _save_the_routine(
 
 
 def _generate(db_factory: DbFactory, job_id: int) -> None:
-    """The three phases of a generate job, in the order of Part 3.3."""
-    # Phase 1: read the tables and turn them into the solver's own shape.
+    """Run the existing generation workflow."""
     db = db_factory()
     try:
         job = db.get(GenerationJob, job_id)
         time_limit = float(job.time_limit_seconds)
         use_preferences = bool((job.params or {}).get("use_preferences", True))
-        # Generating from a draft keeps whatever the committee locked in it.
         problem = build_problem(db, base_version_id=job.base_version_id)
     finally:
         db.close()
 
-    # Somebody may have pressed Cancel while we were reading.
     asked_already = _heartbeat_and_stop_mode(db_factory, job_id)
     if asked_already is not None:
         _settle(db_factory, job_id, "cancelled")
         return
 
-    # Phase 2 looks for a routine that breaks no hard rule, and phase 3
-    # spends whatever time is left making it nicer. `solve` runs both and
-    # reports which one it is in, so the screen can say so.
     _write_progress(db_factory, job_id, {"phase": "searching", "solutions": 0})
+
     result = solve(
         problem,
         time_limit=time_limit,
@@ -177,16 +163,92 @@ def _generate(db_factory: DbFactory, job_id: int) -> None:
     _finish(db_factory, job_id, result)
 
 
+def _explain(db_factory: DbFactory, job_id: int) -> None:
+    """Diagnose infeasibility without creating a routine version."""
+    db = db_factory()
+    try:
+        job = db.get(GenerationJob, job_id)
+        time_limit = float(job.time_limit_seconds)
+        params = job.params or {}
+
+        settings = settings_from_snapshot(params.get("constraint_settings"))
+
+        problem = build_problem(
+            db,
+            settings=settings,
+            base_version_id=job.base_version_id,
+        )
+    finally:
+        db.close()
+
+    if _heartbeat_and_stop_mode(db_factory, job_id) == "discard":
+        _settle(db_factory, job_id, "cancelled")
+        return
+
+    _write_progress(db_factory, job_id, {"phase": "explaining"})
+
+    result = explain_infeasibility(
+        problem,
+        settings=problem.settings,
+        time_limit=min(time_limit, 10.0),
+        minimize=True,
+    )
+
+    if _heartbeat_and_stop_mode(db_factory, job_id) == "discard":
+        _settle(db_factory, job_id, "cancelled")
+        return
+
+    affected_cards = [
+        {
+            "card_id": card.id,
+            "lesson_id": card.lesson,
+            "course_code": card.course_code,
+        }
+        for card in problem.cards
+        if card.id in result.domain_empty_cards
+    ]
+
+    explanation = {
+        "status": result.status,
+        "conflict_rules": list(result.conflict_rules),
+        "domain_empty_cards": list(result.domain_empty_cards),
+        "affected_cards": affected_cards,
+        "rule_details": [
+            {
+                "code": rule,
+                "description": RULE_DESCRIPTIONS[rule],
+            }
+            for rule in result.conflict_rules
+            if rule in RULE_DESCRIPTIONS
+        ],
+        "message": result.message,
+        "is_minimal": result.is_minimal,
+    }
+
+    if result.status in ("infeasible", "domain_infeasible"):
+        outcome = "infeasible"
+    elif result.status == "feasible":
+        outcome = "feasible"
+    else:
+        outcome = "no_solution"
+
+    _settle(
+        db_factory,
+        job_id,
+        "finished",
+        outcome=outcome,
+        explanation=explanation,
+    )
+
+
 def _finish(db_factory: DbFactory, job_id: int, result: SolveResult) -> None:
-    """Turn what the solver returned into the last state of the job row."""
-    # Cancel throws the work away whatever was found.
+    """Finish a generation job and save a routine when one was found."""
     if result.stopped_by == "discard":
         _settle(db_factory, job_id, "cancelled")
         return
 
     found_a_routine = result.outcome in _WITH_A_ROUTINE and bool(result.placements)
 
-    # "Stop and keep best" only finishes when there is in fact a best to keep.
     if result.stopped_by == "keep" and not found_a_routine:
         _settle(db_factory, job_id, "cancelled")
         return
@@ -200,17 +262,26 @@ def _finish(db_factory: DbFactory, job_id: int, result: SolveResult) -> None:
 
 
 def _fail(db_factory: DbFactory, job_id: int, trouble: Exception) -> None:
-    """Record a failure, and keep the detail in the log where it belongs."""
-    logger.exception("Generation job %s failed.", job_id, exc_info=trouble)
+    logger.exception("Solver job %s failed.", job_id, exc_info=trouble)
     _settle(db_factory, job_id, "failed", error=_FAILED_MESSAGE)
 
 
 def run_job(db_factory: DbFactory, job_id: int) -> None:
-    """Run one job to its end. Never raises: the row carries the answer."""
+    """Run one supported job. Errors are recorded on the job row."""
     if not _claim(db_factory, job_id):
         return
 
     try:
-        _generate(db_factory, job_id)
-    except Exception as trouble:  # noqa: BLE001 - a job must never crash the worker
+        db = db_factory()
+        try:
+            job = db.get(GenerationJob, job_id)
+            kind = job.kind if job is not None else None
+        finally:
+            db.close()
+
+        if kind == "generate":
+            _generate(db_factory, job_id)
+        elif kind == "explain":
+            _explain(db_factory, job_id)
+    except Exception as trouble:  # noqa: BLE001
         _fail(db_factory, job_id, trouble)
