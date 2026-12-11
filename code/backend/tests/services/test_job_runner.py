@@ -1,4 +1,3 @@
-
 """Tests for running one generation job from start to finish."""
 
 from collections.abc import Callable

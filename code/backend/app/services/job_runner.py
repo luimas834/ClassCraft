@@ -1,4 +1,3 @@
-
 """Runs generation and explanation jobs from start to finish."""
 
 import logging
