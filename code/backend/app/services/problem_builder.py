@@ -376,8 +376,7 @@ def save_result(
         db,
         user,
         "routine.generated",
-        f"Generated {version.name} with {len(result.placements)} placed cards "
-        f"({result.outcome}).",
+        f"Generated {version.name} with {len(result.placements)} placed cards ({result.outcome}).",
         "routine",
         version.id,
     )

@@ -202,7 +202,7 @@ def _pc06(problem: Problem, grid: _Grid) -> list[CheckItem]:
                 CheckItem(
                     "PC-06",
                     ERROR,
-                    f"{klass.name} has {need} periods of lessons but only " f"{have} free periods.",
+                    f"{klass.name} has {need} periods of lessons but only {have} free periods.",
                     {"label": "Open the lessons", "route": f"{LESSONS_ROUTE}?class={klass.id}"},
                 )
             )

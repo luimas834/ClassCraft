@@ -131,7 +131,7 @@ def update_group(
         lessons = stats_for(db, "room_group", group.id)[0]
         if rooms or lessons:
             message = (
-                f"This group still has {rooms} rooms and {lessons} lessons. " "Remove them first."
+                f"This group still has {rooms} rooms and {lessons} lessons. Remove them first."
             )
             raise errors.validation_error({"kind": message})
 

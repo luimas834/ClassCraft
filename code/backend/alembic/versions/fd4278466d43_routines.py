@@ -45,7 +45,7 @@ def upgrade() -> None:
             name="ck_constraint_settings_kind",
         ),
         sa.CheckConstraint(
-            "(kind = 'hard' AND weight IS NULL) OR " "(kind = 'soft' AND weight BETWEEN 0 AND 10)",
+            "(kind = 'hard' AND weight IS NULL) OR (kind = 'soft' AND weight BETWEEN 0 AND 10)",
             name="ck_constraint_settings_weight",
         ),
         sa.ForeignKeyConstraint(
@@ -163,7 +163,7 @@ def upgrade() -> None:
             name="ck_generation_jobs_status",
         ),
         sa.CheckConstraint(
-            "outcome IS NULL OR outcome IN " "('optimal', 'feasible', 'infeasible', 'no_solution')",
+            "outcome IS NULL OR outcome IN ('optimal', 'feasible', 'infeasible', 'no_solution')",
             name="ck_generation_jobs_outcome",
         ),
         sa.CheckConstraint(

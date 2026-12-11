@@ -78,6 +78,6 @@ def _unique_sheet_name(workbook: Workbook, name: str) -> str:
     suffix = 2
     while candidate in workbook.sheetnames:
         tail = f" {suffix}"
-        candidate = f"{name[:31 - len(tail)]}{tail}"
+        candidate = f"{name[: 31 - len(tail)]}{tail}"
         suffix += 1
     return candidate

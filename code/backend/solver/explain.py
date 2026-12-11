@@ -1,4 +1,3 @@
-
 """Explain why a timetable cannot be generated.
 
 Domain-filtered restrictions are diagnosed separately. The remaining hard
@@ -44,17 +43,14 @@ def explain_infeasibility(
     rules = problem.settings if settings is None else settings
     domains = build_domains(problem, rules)
 
-    empty_cards = tuple(
-        card.id for card in problem.cards if not domains.get(card.id)
-    )
+    empty_cards = tuple(card.id for card in problem.cards if not domains.get(card.id))
 
     if empty_cards:
         return ExplanationResult(
             status="domain_infeasible",
             domain_empty_cards=empty_cards,
             message=(
-                "Some lessons have no legal placement after applying "
-                "the scheduling restrictions."
+                "Some lessons have no legal placement after applying the scheduling restrictions."
             ),
         )
 
@@ -87,15 +83,11 @@ def explain_infeasibility(
             ),
         )
 
-    index_to_rule = {
-        literal.index: name for name, literal in assumptions.items()
-    }
+    index_to_rule = {literal.index: name for name, literal in assumptions.items()}
 
     core = []
     for literal_index in solver.sufficient_assumptions_for_infeasibility():
-        variable_index = (
-            literal_index if literal_index >= 0 else -literal_index - 1
-        )
+        variable_index = literal_index if literal_index >= 0 else -literal_index - 1
         rule = index_to_rule.get(variable_index)
         if rule is not None and rule not in core:
             core.append(rule)
@@ -119,11 +111,7 @@ def explain_infeasibility(
             time_limit,
         )
 
-    descriptions = [
-        RULE_DESCRIPTIONS[rule]
-        for rule in core
-        if rule in RULE_DESCRIPTIONS
-    ]
+    descriptions = [RULE_DESCRIPTIONS[rule] for rule in core if rule in RULE_DESCRIPTIONS]
     message = "The following hard rules conflict: " + " ".join(descriptions)
 
     return ExplanationResult(
@@ -144,10 +132,7 @@ def _build_assumption_model(
     model = cp_model.CpModel()
     variables = build_variables(model, domains)
 
-    assumptions = {
-        rule: model.new_bool_var(f"assume_{rule.lower()}")
-        for rule in selected_rules
-    }
+    assumptions = {rule: model.new_bool_var(f"assume_{rule.lower()}") for rule in selected_rules}
 
     add_hard_rules(
         model,

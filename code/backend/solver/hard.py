@@ -1,4 +1,3 @@
-
 """The hard rules every routine must obey, written as CP-SAT constraints.
 
 One function per rule. H2, H6, H7 and H8 are not here: `domains.py` already
@@ -68,10 +67,7 @@ def add_h1(
 ) -> None:
     """H1: every card is placed exactly once."""
     for card in problem.cards:
-        choices = [
-            variables.y[(card.id, day, period)]
-            for day, period in variables.starts[card.id]
-        ]
+        choices = [variables.y[(card.id, day, period)] for day, period in variables.starts[card.id]]
 
         constraint = model.add(sum(choices) == 1)
         if assumption is not None:
@@ -226,9 +222,7 @@ def _sets_that_clash(
         sets.add(base | frozenset(card_ids))
 
     division_of = {
-        group.id: division.id
-        for division in student_class.divisions
-        for group in division.groups
+        group.id: division.id for division in student_class.divisions for group in division.groups
     }
 
     for first, second in combinations(sorted(by_group), 2):

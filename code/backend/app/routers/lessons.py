@@ -410,7 +410,7 @@ def fix_card(
     allowed_starts = _block_start_periods(db, lesson.length_periods)
     if period.number not in allowed_starts:
         allowed = ", ".join(str(number) for number in allowed_starts)
-        message = f"A {lesson.length_periods}-period lesson can start only at " f"period {allowed}."
+        message = f"A {lesson.length_periods}-period lesson can start only at period {allowed}."
         raise errors.validation_error({"period_id": message})
 
     card.fixed_day_id = body.day_id

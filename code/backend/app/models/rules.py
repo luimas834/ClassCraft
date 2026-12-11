@@ -16,7 +16,7 @@ class ConstraintSetting(Base):
     __table_args__ = (
         CheckConstraint("kind IN ('hard', 'soft')", name="ck_constraint_settings_kind"),
         CheckConstraint(
-            "(kind = 'hard' AND weight IS NULL) OR " "(kind = 'soft' AND weight BETWEEN 0 AND 10)",
+            "(kind = 'hard' AND weight IS NULL) OR (kind = 'soft' AND weight BETWEEN 0 AND 10)",
             name="ck_constraint_settings_weight",
         ),
     )

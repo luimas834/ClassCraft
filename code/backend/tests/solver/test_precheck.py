@@ -126,7 +126,7 @@ def test_a_card_whose_room_is_never_free_has_no_slot() -> None:
 
     sentence = next(item.sentence for item in found if item.code == "PC-04")
     assert sentence == (
-        "CSE 4105 for CSE1-S1 has no possible slot: " "no room of Classrooms is free of time off."
+        "CSE 4105 for CSE1-S1 has no possible slot: no room of Classrooms is free of time off."
     )
 
 
