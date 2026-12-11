@@ -1,3 +1,4 @@
+
 """Tests for running one generation job from start to finish."""
 
 from collections.abc import Callable
@@ -318,7 +319,7 @@ def test_the_time_limit_stops_the_search_at_full_size(db: Session, db_factory, c
     seconds = monotonic() - started
 
     done = reread(db, job.id)
-    assert done.status == "finished"
+    assert done.status == "finished", done.error
     assert done.outcome in ("optimal", "feasible", "infeasible", "no_solution")
 
     found_a_routine = done.outcome in ("optimal", "feasible")

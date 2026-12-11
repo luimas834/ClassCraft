@@ -1,3 +1,4 @@
+
 """Runs generation and explanation jobs from start to finish."""
 
 import logging
@@ -262,7 +263,7 @@ def _finish(db_factory: DbFactory, job_id: int, result: SolveResult) -> None:
 
 
 def _fail(db_factory: DbFactory, job_id: int, trouble: Exception) -> None:
-    logger.exception("Solver job %s failed.", job_id, exc_info=trouble)
+    logger.exception("Solver job %s failed.", job_id)
     _settle(db_factory, job_id, "failed", error=_FAILED_MESSAGE)
 
 
