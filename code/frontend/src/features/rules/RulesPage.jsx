@@ -13,6 +13,8 @@ import { useState } from 'react'
 import { ChevronDown, ChevronRight, Info, Lock, RotateCcw } from 'lucide-react'
 
 import RuleRow from './RuleRow.jsx'
+import PreferenceRow from './PreferenceRow.jsx'
+import AddRuleMenu from './AddRuleMenu.jsx'
 import SpecificRules from './SpecificRules.jsx'
 import { useResetRules, useRules, useUpdateRule } from '../../api/rules.js'
 import { useDashboard } from '../../api/dashboard.js'
@@ -55,6 +57,17 @@ export default function RulesPage() {
     } catch {
       // The hook has already put the switch back; this says why.
       notify.problem(SAVE_FAILED)
+      return false
+    }
+  }
+
+  async function savePreference(code, change) {
+    try {
+      await update.mutateAsync({ code, ...change })
+      notify.done('Rule saved')
+      return true
+    } catch (error) {
+      notify.problem(error.message || SAVE_FAILED)
       return false
     }
   }
@@ -147,10 +160,21 @@ export default function RulesPage() {
         ))}
       </Section>
 
-      {/* Preferences and the Add rule menu are built in IT-49. The section is
-          left out rather than shown empty, so nothing on screen is dead. */}
+      <Section title="Preferences">
+        {data.preferences.map((rule) => (
+          <PreferenceRow
+            key={rule.code}
+            rule={rule}
+            onToggle={(enabled) => toggle(rule.code, enabled)}
+            onSave={(change) => savePreference(rule.code, change)}
+          />
+        ))}
+      </Section>
 
-      <Section title={`Specific rules (${data.specific.length})`}>
+      <Section
+        title={`Specific rules (${data.specific.length})`}
+        action={<AddRuleMenu onSaved={refetch} />}
+      >
         <SpecificRules rules={data.specific} />
       </Section>
 

@@ -90,24 +90,26 @@ def create_job(
     committee: CommitteeUser,
 ) -> dict:
     """Queue one solver job, unless another one is already waiting or running."""
-    if body.kind != "generate":
-        # The worker can only generate today, so queuing anything else would
-        # leave a row nobody ever picks up.
+
+    # Generation and explanation are supported.
+    # Repair will be enabled in a later task.
+    if body.kind not in ("generate", "explain"):
         raise errors.validation_error(
-            {"kind": "Only generation can be started at the moment."},
+            {"kind": "Only generation and explanation can be started at the moment."},
         )
 
-    # Part 5.9: a search that cannot possibly succeed is not started. The
-    # sentences travel with the refusal, so the screen can list them at once.
-    problems = blocking_errors(db)
-    if problems:
-        raise errors.AppError(
-            422,
-            "check_failed",
-            "Fix the errors found by Check data first.",
-            fields=None,
-            extra={"items": problems},
-        )
+    # Only generation requires Check data to pass first.
+    # Explanation must be allowed even when blocking errors exist.
+    if body.kind == "generate":
+        problems = blocking_errors(db)
+        if problems:
+            raise errors.AppError(
+                422,
+                "check_failed",
+                "Fix the errors found by Check data first.",
+                fields=None,
+                extra={"items": problems},
+            )
 
     base_version = None
     if body.base_version_id is not None:
@@ -141,11 +143,9 @@ def create_job(
     try:
         db.commit()
     except IntegrityError:
-        # The partial unique index of Part 4.2 allows one active job at a
-        # time. Two members pressing Generate together land here.
         db.rollback()
         raise errors.conflict(
-            "Another generation is already running.",
+            "Another solver job is already running.",
             code="job_running",
         ) from None
 

@@ -9,9 +9,12 @@ import { ExternalLink, Menu as MenuIcon } from 'lucide-react'
 import JobChip from './JobChip.jsx'
 import UserMenu from './UserMenu.jsx'
 import IconButton from '../ui/IconButton.jsx'
-import { labels } from '../../lib/labels.js'
+import { useSettings } from '../../api/settings.js'
 
 export default function TopBar({ user, onOpenMenu, onChangePassword, onSignOut }) {
+  const settings = useSettings()
+  const department = settings.data?.department_name ?? 'CSE'
+  const semester = settings.data?.semester_name ?? 'Winter 2026'
   return (
     <header className="flex h-14 items-center gap-3 border-b border-border bg-surface px-4">
       <div className="lg:hidden">
@@ -19,7 +22,7 @@ export default function TopBar({ user, onOpenMenu, onChangePassword, onSignOut }
       </div>
 
       <p className="text-body text-muted">
-        {labels.departmentShort} · {labels.semester}
+        {department} · {semester}
       </p>
 
       <div className="ml-auto flex items-center gap-2">

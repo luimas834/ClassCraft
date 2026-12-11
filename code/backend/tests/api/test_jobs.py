@@ -82,10 +82,32 @@ def test_a_time_limit_outside_the_allowed_range_is_refused(
     assert "time_limit_seconds" in too_short.json()["error"]["fields"]
 
 
-def test_a_kind_the_worker_cannot_run_is_refused(client: TestClient, committee, sign_in) -> None:
+def test_an_explain_job_can_be_queued(
+    client: TestClient, db: Session, committee, checkable_data, sign_in
+) -> None:
     sign_in()
 
-    response = client.post(JOBS, json={"kind": "repair", "time_limit_seconds": 30})
+    response = client.post(
+        JOBS,
+        json={"kind": "explain", "time_limit_seconds": 30},
+    )
+
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["kind"] == "explain"
+    assert body["status"] == "queued"
+
+    job = db.get(GenerationJob, body["id"])
+    assert job.params["constraint_settings"] is not None
+
+
+def test_a_repair_job_is_still_refused(client: TestClient, committee, sign_in) -> None:
+    sign_in()
+
+    response = client.post(
+        JOBS,
+        json={"kind": "repair", "time_limit_seconds": 30},
+    )
 
     assert response.status_code == 422, response.text
     assert "kind" in response.json()["error"]["fields"]

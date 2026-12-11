@@ -278,7 +278,7 @@ describe('SCR-27 Users', () => {
     expect(await screen.findByRole('heading', { name: 'Add user' })).toBeInTheDocument()
     const form = within(dialog())
     expect(form.getByLabelText(/Role/)).toHaveValue('teacher')
-    expect(form.getByLabelText(/Teacher/)).toHaveValue('8')
+    expect(await form.findByLabelText(/Teacher/)).toHaveValue('8')
   })
 
   it('says so when the list cannot be loaded', async () => {

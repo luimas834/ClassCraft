@@ -33,7 +33,7 @@ class GenerationJob(Base):
             name="ck_generation_jobs_status",
         ),
         CheckConstraint(
-            "outcome IS NULL OR outcome IN " "('optimal', 'feasible', 'infeasible', 'no_solution')",
+            "outcome IS NULL OR outcome IN ('optimal', 'feasible', 'infeasible', 'no_solution')",
             name="ck_generation_jobs_outcome",
         ),
         CheckConstraint(

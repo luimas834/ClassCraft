@@ -24,6 +24,7 @@ function useLessonWrite(write) {
       queryClient.invalidateQueries({ queryKey: [LESSONS] })
       // Changing a lesson changes how many cards every routine has to place.
       queryClient.invalidateQueries({ queryKey: ['routines'] })
+      queryClient.invalidateQueries({ queryKey: ['rules'] })
     },
   })
 }

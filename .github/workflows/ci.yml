@@ -1,4 +1,4 @@
-# The checks GitHub runs on every push and every pull request.
+﻿# The checks GitHub runs on every push and every pull request.
 # A pull request cannot be merged while one of these jobs is red.
 
 name: CI
@@ -65,6 +65,22 @@ jobs:
     # the determinism test solves the medium instance twice. Three and a half
     # minutes on a laptop, so this leaves room for a slower runner.
     timeout-minutes: 12
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_USER: classcraft
+          POSTGRES_PASSWORD: classcraft
+          POSTGRES_DB: classcraft
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U classcraft -d classcraft"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://classcraft:classcraft@localhost:5432/classcraft
     defaults:
       run:
         working-directory: code/backend
@@ -146,3 +162,4 @@ jobs:
         # Runs even when a step above failed, so nothing is left behind.
         if: always()
         run: docker compose down --volumes
+

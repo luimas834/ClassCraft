@@ -68,6 +68,32 @@ def _rule_settings(db: Session) -> solver_problem.Settings:
     )
 
 
+def settings_from_snapshot(snapshot: dict | None) -> solver_problem.Settings:
+    """Rebuild the solver settings captured when a job was created."""
+    values = snapshot or {}
+
+    def switched_on(code: str, fallback: bool) -> bool:
+        return bool(values.get(code, {}).get("enabled", fallback))
+
+    def weight(code: str, fallback: int) -> int:
+        value = values.get(code, {}).get("weight")
+        return fallback if value is None else int(value)
+
+    s4_params = values.get("S4", {}).get("params") or {}
+
+    return solver_problem.Settings(
+        h8=switched_on("H8", True),
+        h9=switched_on("H9", True),
+        h10=switched_on("H10", True),
+        h12=switched_on("H12", False),
+        s1_weight=weight("S1", 3),
+        s2_weight=weight("S2", 2),
+        s3_weight=weight("S3", 1),
+        s4_weight=weight("S4", 2),
+        max_consecutive=int(s4_params.get("max_consecutive", 3)),
+    )
+
+
 def _period_numbers(db: Session) -> dict[int, int]:
     """The number of each period, found by its database id."""
     return {period.id: period.number for period in db.scalars(select(Period)).all()}
@@ -350,8 +376,7 @@ def save_result(
         db,
         user,
         "routine.generated",
-        f"Generated {version.name} with {len(result.placements)} placed cards "
-        f"({result.outcome}).",
+        f"Generated {version.name} with {len(result.placements)} placed cards ({result.outcome}).",
         "routine",
         version.id,
     )

@@ -4,7 +4,7 @@
 // Placeholder page with its screen number, so the menu is never a dead end.
 
 import { Outlet } from 'react-router-dom'
-
+import ConflictExplanationPage from './features/jobs/ConflictExplanationPage.jsx'
 import { AuthProvider } from './auth/AuthProvider.jsx'
 import RequireRole, { RequireSignedIn } from './auth/RequireRole.jsx'
 import AppShell from './components/layout/AppShell.jsx'
@@ -26,11 +26,14 @@ import Placeholder from './features/placeholder/Placeholder.jsx'
 import PublicRoutinePage from './features/public/PublicRoutinePage.jsx'
 import RoomsPage from './features/rooms/RoomsPage.jsx'
 import RoutinePage from './features/routines/RoutinePage.jsx'
+import RoutineComparePage from './features/routines/RoutineComparePage.jsx'
 import RoutinesPage from './features/routines/RoutinesPage.jsx'
 import RulesPage from './features/rules/RulesPage.jsx'
 import TimeOffPage from './features/timeoff/TimeOffPage.jsx'
 import UsersPage from './features/users/UsersPage.jsx'
 import TeachersPage from './features/teachers/TeachersPage.jsx'
+import SettingsPage from './features/settings/SettingsPage.jsx'
+import ActivityPage from './features/activity/ActivityPage.jsx'
 
 // Saves writing the same two lines for every screen that is still to come.
 function soon(screen, name) {
@@ -83,15 +86,15 @@ export const routes = [
               { path: 'import', element: <ImportPage /> },
               { path: 'rules', element: <RulesPage /> },
               { path: 'generate', element: <GeneratePage /> },
-              { path: 'jobs/:jobId/conflicts', ...soon('SCR-21', 'Why is it impossible?') },
+              { path: 'jobs/:jobId/conflicts', element: <ConflictExplanationPage /> },
               { path: 'routines', element: <RoutinesPage /> },
-              { path: 'routines/compare', ...soon('SCR-24', 'Compare versions') },
+              { path: 'routines/compare', element: <RoutineComparePage /> },
               { path: 'routines/:id', element: <RoutinePage /> },
               { path: 'repair', ...soon('SCR-25', 'Repair') },
               { path: 'repair/:jobId', ...soon('SCR-26', 'Repair result') },
               { path: 'users', element: <UsersPage /> },
-              { path: 'settings', ...soon('SCR-28', 'Settings') },
-              { path: 'activity', ...soon('SCR-29', 'Activity') },
+              { path: 'settings', element: <SettingsPage /> },
+              { path: 'activity', element: <ActivityPage /> },
             ],
           },
         ],
@@ -120,3 +123,4 @@ export const routes = [
     ],
   },
 ]
+

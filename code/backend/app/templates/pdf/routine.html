@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ data.title }}</title>
+</head>
+<body>
+  {% for item in data["items"] %}
+  <section class="page">
+    <header>
+      <h1>{{ data.title }}</h1>
+      <h2>{{ item.name }}</h2>
+      <p>Week: {{ data.week }} · View: {{ data.view }}</p>
+    </header>
+    <table>
+      <thead>
+        <tr>
+          <th>Day</th>
+          {% for column in data.columns %}
+            {% if column.kind == "break" %}
+            <th class="break-heading">Break</th>
+            {% else %}
+            <th>{{ column.period.number }}<br>{{ column.period.start }}–{{ column.period.end }}</th>
+            {% endif %}
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in item.rows %}
+        <tr>
+          <th>{{ row.day.name }}</th>
+          {% for cell in row.display_columns %}
+            {% if cell.kind == "break" %}
+            <td class="break-cell"></td>
+            {% else %}
+            <td colspan="{{ cell.colspan }}">
+              <div class="card-stack">
+                {% for card in cell.cards %}
+                <div class="card" style="background-color: #{{ card.background }}; border-left-color: #{{ card.border }}">
+                  {{ card.label }}
+                </div>
+                {% endfor %}
+              </div>
+            </td>
+            {% endif %}
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="legend">
+      {% for entry in item.legend %}
+      <span class="legend-item">
+        <i style="background-color: #{{ entry.background }}; border-color: #{{ entry.border }}"></i>
+        {{ entry.code }}
+      </span>
+      {% endfor %}
+    </div>
+    <footer>ClassCraft · {{ data.semester }} · {{ item.name }}</footer>
+  </section>
+  {% endfor %}
+</body>
+</html>
