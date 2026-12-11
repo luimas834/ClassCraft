@@ -1,15 +1,19 @@
-// The routine grid: days down the side, periods across the top.
+﻿// The routine grid: days down the side, periods across the top.
 //
 // It receives one RoutineView and draws one page of it. Every position comes
 // from layout.js, so this file only decides what things look like, never
 // where they go.
 
 import Card from './Card.jsx'
+import Cell from './Cell.jsx'
 import { COLUMN_START, COLUMNS_OF, LANE_ROWS_CLASS } from './gridClasses.js'
 import { buildColumns, clashingCardIds, layOutWeek } from './layout.js'
 import { cn } from '../../lib/cn.js'
 
-export default function RoutineGrid({ view, viewKind, itemId, week = 'both', compact = false }) {
+export default function RoutineGrid({
+  view, viewKind, itemId, week = 'both', compact = false,
+  editable = false, options = [], highlightCardId = null, versionId, onToggleLock, onRemove, onShowProblems,
+}) {
   const columns = buildColumns(view.periods)
   const days = layOutWeek(view, { view: viewKind, itemId, week })
   const clashing = clashingCardIds(view)
@@ -61,15 +65,20 @@ export default function RoutineGrid({ view, viewKind, itemId, week = 'both', com
             >
               {/* The empty cells behind the cards. They are placed by hand
                   too, so the browser never has to guess where anything goes. */}
-              {columns.map((column, index) => (
+              {columns.map((column, index) => column.kind === 'break' ? (
                 <div
-                  key={`cell-${day.id}-${index}`}
-                  className={cn(
-                    'row-start-1 row-span-12 border-r border-border last:border-r-0',
-                    COLUMN_START[index + 1],
-                    column.kind === 'break' && 'bg-page',
-                  )}
+                  key={`break-${day.id}-${index}`}
+                  className={cn('row-start-1 row-span-12 border-r border-border bg-page', COLUMN_START[index + 1])}
                   aria-hidden="true"
+                />
+              ) : (
+                <Cell
+                  key={`cell-${day.id}-${column.period.id}`}
+                  dayId={day.id}
+                  period={column.period}
+                  index={index}
+                  option={options.find((slot) => slot.day_id === day.id && slot.period_id === column.period.id)}
+                  
                 />
               ))}
 
@@ -81,6 +90,13 @@ export default function RoutineGrid({ view, viewKind, itemId, week = 'both', com
                   viewKind={viewKind}
                   compact={compact}
                   hasProblem={clashing.has(placed.card.card_id)}
+                  editable={editable}
+                  optionFor={(dayId, periodId) => options.find((slot) => slot.day_id === dayId && slot.period_id === periodId)}
+                  highlighted={placed.card.card_id === highlightCardId}
+                  versionId={versionId}
+                  onToggleLock={onToggleLock}
+                  onRemove={onRemove}
+                  onShowProblems={onShowProblems}
                 />
               ))}
             </div>
@@ -90,3 +106,7 @@ export default function RoutineGrid({ view, viewKind, itemId, week = 'both', com
     </div>
   )
 }
+
+
+
+
