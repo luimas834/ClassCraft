@@ -1,18 +1,23 @@
 // SCR-20 Generate: check the data, start the search, watch it, read the end.
-//
-// Three steps down the page. The search itself runs in the worker, so this
-// screen only writes a job row and then asks once a second how far it has
-// got. Leaving the page does not stop anything.
 
 import { useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import CheckPanel from './CheckPanel.jsx'
 import ProgressPanel from './ProgressPanel.jsx'
 import RecentRuns from './RecentRuns.jsx'
 import ResultPanel from './ResultPanel.jsx'
 import { useRunChecks } from '../../api/checks.js'
-import { RUNNING_STATUSES, useActiveJob, useRecentJobs, useStartJob, useStopJob } from '../../api/jobs.js'
+import {
+  RUNNING_STATUSES,
+  useActiveJob,
+  useRecentJobs,
+  useStartJob,
+  useStartExplainJob,
+  useStopJob,
+} from '../../api/jobs.js'
 import { useRoutines } from '../../api/routines.js'
+import { useRules } from '../../api/rules.js'
 import Button from '../../components/ui/Button.jsx'
 import Checkbox from '../../components/ui/Checkbox.jsx'
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx'
@@ -30,10 +35,9 @@ const TIME_LIMITS = [
 ]
 
 export const CHECK_FIRST = 'Fix the errors found by Check data first'
-export const ALREADY_RUNNING = 'Another generation is already running.'
+export const ALREADY_RUNNING = 'Another solver job is already running.'
 export const CANCEL_QUESTION = 'Cancel this generation? Nothing will be saved.'
 
-/** Why the Generate button is dead, or null when it is alive. */
 export function whyGenerateIsOff(checkResult, job) {
   if (job && RUNNING_STATUSES.includes(job.status)) {
     return ALREADY_RUNNING
@@ -45,11 +49,17 @@ export function whyGenerateIsOff(checkResult, job) {
 }
 
 export default function GeneratePage() {
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const baseVersionId = Number(searchParams.get('from')) || null
+
   const active = useActiveJob()
   const recent = useRecentJobs()
   const routines = useRoutines()
+  const rules = useRules()
   const runChecks = useRunChecks()
   const startJob = useStartJob()
+  const startExplainJob = useStartExplainJob()
   const stopJob = useStopJob()
 
   const [checkResult, setCheckResult] = useState(null)
@@ -59,11 +69,10 @@ export default function GeneratePage() {
   const [lastEnded, setLastEnded] = useState(null)
 
   const job = active.data
+  const hasPreferences = (rules.data?.preferences ?? []).some((rule) => rule.enabled)
   const isRunning = Boolean(job && RUNNING_STATUSES.includes(job.status))
   const finished = !isRunning ? (job ?? lastEnded) : null
 
-  // When a run ends, the job stops being the active one, so it is kept here
-  // in order to keep its result on screen.
   useEffect(() => {
     if (job && !RUNNING_STATUSES.includes(job.status)) {
       setLastEnded(job)
@@ -80,23 +89,52 @@ export default function GeneratePage() {
     try {
       await startJob.mutateAsync({
         timeLimitSeconds: Number(seconds),
-        usePreferences,
+        usePreferences: hasPreferences && usePreferences,
+        baseVersionId,
       })
       setLastEnded(null)
       notify.done('Generation started')
     } catch (problem) {
       if (problem.code === 'check_failed') {
-        // The server ran the tests again and found an error, so the panel
-        // shows exactly what it found.
-        setCheckResult({ errors: problem.items?.length ?? 1, warnings: 0, items: problem.items ?? [] })
+        setCheckResult({
+          errors: problem.items?.length ?? 1,
+          warnings: 0,
+          items: problem.items ?? [],
+        })
         notify.problem('Fix the errors found by Check data first.')
         return
       }
-      notify.problem(problem.code === 'job_running' ? ALREADY_RUNNING : 'Could not start. Try again.')
+
+      notify.problem(
+        problem.code === 'job_running' ? ALREADY_RUNNING : 'Could not start. Try again.',
+      )
+    }
+  }
+
+  async function explain() {
+    try {
+      const created = await startExplainJob.mutateAsync({
+        timeLimitSeconds: Number(timeLimit),
+        baseVersionId,
+      })
+
+      setLastEnded(null)
+      notify.done('Explanation started')
+
+      if (created?.id) {
+        navigate(`/app/jobs/${created.id}/conflicts`)
+      } else {
+        notify.problem('The explanation job started, but its ID was not returned.')
+      }
+    } catch (problem) {
+      notify.problem(
+        problem.code === 'job_running' ? ALREADY_RUNNING : 'Could not start explanation. Try again.',
+      )
     }
   }
 
   const blocked = whyGenerateIsOff(checkResult, job)
+  const anyStartPending = startJob.isPending || startExplainJob.isPending
 
   const resultRoutine = finished?.result_version_id
     ? (routines.data ?? []).find((one) => one.id === finished.result_version_id)
@@ -105,6 +143,12 @@ export default function GeneratePage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Generate" />
+
+      {baseVersionId && (
+        <p className="rounded-control border border-info-bg bg-info-bg px-3 py-2 text-small text-text">
+          Starting from draft v{baseVersionId}. Locked cards will keep their slots.
+        </p>
+      )}
 
       <CheckPanel result={checkResult} running={runChecks.isPending} onRun={check} />
 
@@ -122,20 +166,33 @@ export default function GeneratePage() {
             />
           </div>
 
-          <Checkbox
-            id="use-preferences"
-            label="Use preferences"
-            checked={usePreferences}
-            onChange={(event) => setUsePreferences(event.target.checked)}
-          />
+          {hasPreferences && (
+            <Checkbox
+              id="use-preferences"
+              label="Use preferences"
+              checked={usePreferences}
+              onChange={(event) => setUsePreferences(event.target.checked)}
+            />
+          )}
 
-          <div className="flex justify-end">
+          <div className="flex flex-wrap justify-end gap-2">
+            <Tooltip text={isRunning ? ALREADY_RUNNING : null}>
+              <Button
+                disabled={isRunning || anyStartPending}
+                loading={startExplainJob.isPending}
+                loadingLabel="Starting..."
+                onClick={explain}
+              >
+                Explain why
+              </Button>
+            </Tooltip>
+
             <Tooltip text={blocked}>
               <Button
                 variant="primary"
-                disabled={Boolean(blocked)}
+                disabled={Boolean(blocked) || anyStartPending}
                 loading={startJob.isPending}
-                loadingLabel="Starting…"
+                loadingLabel="Starting..."
                 onClick={() => generate()}
               >
                 Generate
