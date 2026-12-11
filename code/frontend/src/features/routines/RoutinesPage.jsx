@@ -162,9 +162,12 @@ export default function RoutinesPage() {
     <div>
       <PageHeader title="Routines" count={rows.length}>
         <Tooltip text={ticked.length === 2 ? null : COMPARE_TOOLTIP}>
-          {/* Comparing two versions arrives with IT-58; the button is here so
-              the screen does not change shape when it does. */}
-          <Button disabled={ticked.length !== 2}>Compare selected</Button>
+          <Button
+            disabled={ticked.length !== 2}
+            onClick={() => navigate(`/app/routines/compare?a=${ticked[0]}&b=${ticked[1]}`)}
+          >
+            Compare selected
+          </Button>
         </Tooltip>
         <Button onClick={makeEmptyDraft} loading={create.isPending}>
           New empty draft
@@ -243,3 +246,4 @@ function RowActions({ row, onRename, onCopy, onPublish, onDelete }) {
     </div>
   )
 }
+
