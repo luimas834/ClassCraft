@@ -34,6 +34,7 @@ export function useSaveTimeOff() {
       queryClient.invalidateQueries({ queryKey: [TIME_OFF] })
       // Availability is a hard rule, so a routine may now break it.
       queryClient.invalidateQueries({ queryKey: ['routines'] })
+      queryClient.invalidateQueries({ queryKey: ['rules'] })
     },
   })
 }
