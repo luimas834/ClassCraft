@@ -18,6 +18,7 @@ from app.schemas.routine import (
     RoutinePatch,
 )
 from app.services import editing
+from app.services.compare import diff
 from app.services.problem_builder import problems_of, score_of, unplaced_count
 from app.services.publish import publish
 from app.services.routine_view import build
@@ -68,6 +69,23 @@ def _name_of(db: Session, user_id: int | None) -> str | None:
         return None
     user = db.get(User, user_id)
     return user.full_name if user else None
+
+
+
+
+@router.get("/routines/compare")
+def compare_routines(
+    a: int,
+    b: int,
+    db: DbSession,
+    committee: CommitteeUser,
+) -> dict:
+    """Compare two versions by card id, including frozen published snapshots."""
+    if a == b:
+        raise errors.validation_error({"b": "Choose two different routines."})
+    version_a = _find_version(db, a)
+    version_b = _find_version(db, b)
+    return diff(build(db, version_a), build(db, version_b))
 
 
 @router.get("/routines")
