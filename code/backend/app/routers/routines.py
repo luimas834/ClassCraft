@@ -71,8 +71,6 @@ def _name_of(db: Session, user_id: int | None) -> str | None:
     return user.full_name if user else None
 
 
-
-
 @router.get("/routines/compare")
 def compare_routines(
     a: int,

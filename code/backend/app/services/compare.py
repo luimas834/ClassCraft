@@ -9,12 +9,8 @@ def diff(view_a: dict[str, Any], view_b: dict[str, Any]) -> dict[str, Any]:
     cards_b = {card["card_id"]: card for card in view_b.get("cards", [])}
     ids_a, ids_b = set(cards_a), set(cards_b)
 
-    only_in_a = [
-        _only_card(view_a, cards_a[card_id]) for card_id in sorted(ids_a - ids_b)
-    ]
-    only_in_b = [
-        _only_card(view_b, cards_b[card_id]) for card_id in sorted(ids_b - ids_a)
-    ]
+    only_in_a = [_only_card(view_a, cards_a[card_id]) for card_id in sorted(ids_a - ids_b)]
+    only_in_b = [_only_card(view_b, cards_b[card_id]) for card_id in sorted(ids_b - ids_a)]
 
     moved = []
     same_count = 0
@@ -29,7 +25,8 @@ def diff(view_a: dict[str, Any], view_b: dict[str, Any]) -> dict[str, Any]:
             change = "time"
         else:
             time_changed = (before.get("day"), before.get("period")) != (
-                after.get("day"), after.get("period")
+                after.get("day"),
+                after.get("period"),
             )
             room_changed = before.get("room") != after.get("room")
             change = "both" if time_changed and room_changed else "time" if time_changed else "room"
@@ -84,14 +81,8 @@ def _position(view: dict[str, Any], card: dict[str, Any]) -> dict[str, Any] | No
 
 def _label(view: dict[str, Any], card: dict[str, Any]) -> str:
     course = card.get("course", {}).get("code", "Lesson")
-    classes = {
-        one["id"]: one.get("code", one.get("name", ""))
-        for one in view.get("classes", [])
-    }
-    teachers = {
-        one["id"]: one.get("code", one.get("name", ""))
-        for one in view.get("teachers", [])
-    }
+    classes = {one["id"]: one.get("code", one.get("name", "")) for one in view.get("classes", [])}
+    teachers = {one["id"]: one.get("code", one.get("name", "")) for one in view.get("teachers", [])}
     audience_labels = []
     for item in card.get("audiences", []):
         class_id = item.get("class_id")
@@ -100,12 +91,10 @@ def _label(view: dict[str, Any], card: dict[str, Any]) -> str:
         audience_labels.append(" ".join(part for part in (class_label, group_label) if part))
     audience = ", ".join(audience_labels)
     teacher_codes = ", ".join(
-        teachers.get(teacher_id, "")
-        for teacher_id in card.get("teacher_ids", [])
+        teachers.get(teacher_id, "") for teacher_id in card.get("teacher_ids", [])
     )
     parts = [course, audience, teacher_codes]
     return " · ".join(part for part in parts if part)
-
 
 
 def _group_name(view: dict[str, Any], class_id: int, group_id: int | None) -> str | None:

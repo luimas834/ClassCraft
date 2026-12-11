@@ -67,6 +67,7 @@ def _rule_settings(db: Session) -> solver_problem.Settings:
         max_consecutive=(s4.params or {}).get("max_consecutive", 3) if s4 else 3,
     )
 
+
 def settings_from_snapshot(snapshot: dict | None) -> solver_problem.Settings:
     """Rebuild the solver settings captured when a job was created."""
     values = snapshot or {}

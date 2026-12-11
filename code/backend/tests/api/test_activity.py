@@ -1,4 +1,3 @@
-
 from datetime import UTC, datetime
 
 from app.models import AuditLog
@@ -37,9 +36,7 @@ def test_activity_supports_multiple_prefixes(client, committee, db, sign_in):
     sign_in()
 
     # Remove the login audit entry created by sign_in().
-    db.query(AuditLog).filter(
-        AuditLog.user_id == committee.id
-    ).delete(synchronize_session=False)
+    db.query(AuditLog).filter(AuditLog.user_id == committee.id).delete(synchronize_session=False)
 
     db.add_all(
         [

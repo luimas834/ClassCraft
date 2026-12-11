@@ -42,9 +42,9 @@ def list_activity(
         start = datetime.combine(from_date, time.min, tzinfo=app_zone).astimezone(UTC)
         statement = statement.where(AuditLog.created_at >= start)
     if to_date:
-        end = datetime.combine(
-            to_date + timedelta(days=1), time.min, tzinfo=app_zone
-        ).astimezone(UTC)
+        end = datetime.combine(to_date + timedelta(days=1), time.min, tzinfo=app_zone).astimezone(
+            UTC
+        )
         statement = statement.where(AuditLog.created_at < end)
 
     page = paginate(db, statement, paging, SORTABLE)

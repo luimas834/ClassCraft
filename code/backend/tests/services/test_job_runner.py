@@ -290,15 +290,14 @@ def test_a_job_that_is_not_queued_is_left_alone(demo: Session, db_factory, commi
     assert reread(demo, job.id).status == "finished"
 
 
-def test_a_job_this_runner_cannot_do_is_left_queued(
-    demo: Session, db_factory, committee
-) -> None:
+def test_a_job_this_runner_cannot_do_is_left_queued(demo: Session, db_factory, committee) -> None:
     """Repair jobs are not supported by this runner yet."""
     job = make_job(demo, committee.id, kind="repair")
 
     run_job(db_factory, job.id)
 
     assert reread(demo, job.id).status == "queued"
+
 
 def test_the_time_limit_stops_the_search_at_full_size(db: Session, db_factory, committee) -> None:
     """At full size the job obeys its limit and settles truthfully.
@@ -348,6 +347,8 @@ def test_the_whole_department_generates_end_to_end(db: Session, db_factory, comm
         select(Placement).where(Placement.version_id == done.result_version_id)
     ).all()
     assert len(placed) == 307
+
+
 def test_an_explain_job_saves_its_explanation_without_creating_a_routine(
     demo: Session, db_factory, committee
 ) -> None:

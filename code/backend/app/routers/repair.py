@@ -17,9 +17,7 @@ router = APIRouter(tags=["repair"])
 @router.get("/repair/status")
 def repair_status(db: DbSession, committee: CommitteeUser) -> dict:
     """Validate the published snapshot against the current data and rules."""
-    published = db.scalar(
-        select(RoutineVersion).where(RoutineVersion.status == "published")
-    )
+    published = db.scalar(select(RoutineVersion).where(RoutineVersion.status == "published"))
     if published is None:
         raise errors.conflict(
             "There is no published routine to repair.",
@@ -28,9 +26,7 @@ def repair_status(db: DbSession, committee: CommitteeUser) -> dict:
 
     view = build(db, published)
     problem = build_problem(db)
-    period_numbers = {
-        period.id: period.number for period in db.scalars(select(Period)).all()
-    }
+    period_numbers = {period.id: period.number for period in db.scalars(select(Period)).all()}
     placements = []
     for card in view.get("cards", []):
         placement = card.get("placement")
@@ -44,11 +40,7 @@ def repair_status(db: DbSession, committee: CommitteeUser) -> dict:
                 card_id=str(card["card_id"]),
                 day=str(placement["day_id"]),
                 start_period=period_number,
-                room=(
-                    str(placement["room_id"])
-                    if placement.get("room_id") is not None
-                    else None
-                ),
+                room=(str(placement["room_id"]) if placement.get("room_id") is not None else None),
             )
         )
 
@@ -63,13 +55,7 @@ def repair_status(db: DbSession, committee: CommitteeUser) -> dict:
         }
         for violation in violations
     ]
-    affected = sorted(
-        {
-            card_id
-            for violation in violations
-            for card_id in violation.card_ids
-        }
-    )
+    affected = sorted({card_id for violation in violations for card_id in violation.card_ids})
     return {
         "published": {"id": published.id, "name": published.name},
         "problems": problems,

@@ -83,7 +83,6 @@ def _rule_snapshot(db: Session) -> dict[str, Any]:
     }
 
 
-
 @router.post("/jobs", status_code=status.HTTP_201_CREATED)
 def create_job(
     body: JobCreate,

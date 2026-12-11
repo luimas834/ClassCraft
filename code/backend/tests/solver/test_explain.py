@@ -1,4 +1,3 @@
-
 """Tests for solver infeasibility explanations (IT-50)."""
 
 from solver.explain import explain_infeasibility
@@ -35,9 +34,7 @@ def a_problem(cards: tuple[Card, ...]) -> Problem:
                 break_after=False,
             ),
         ),
-        teachers=(
-            Teacher(id="t1", name="Able Teacher", printed_as="AA"),
-        ),
+        teachers=(Teacher(id="t1", name="Able Teacher", printed_as="AA"),),
         rooms=(),
         room_groups=(),
         classes=(),

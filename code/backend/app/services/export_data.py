@@ -71,9 +71,7 @@ def build_export(view: dict[str, Any], view_kind: str, ids: str, week: str) -> d
             for index, _period in enumerate(periods):
                 found = cells.get((day["id"], index), [])
                 row.append(
-                    "\n".join(
-                        _card_label(view, card, view_kind, item["id"]) for card in found
-                    )
+                    "\n".join(_card_label(view, card, view_kind, item["id"]) for card in found)
                 )
                 if found and max(int(card.get("length", 1)) for card in found) > 1:
                     length = max(int(card.get("length", 1)) for card in found)
@@ -83,8 +81,7 @@ def build_export(view: dict[str, Any], view_kind: str, ids: str, week: str) -> d
                         for covered_index in range(index, min(index + length, len(periods)))
                     ]
                     same_cards_cover_every_period = all(
-                        {card["card_id"] for card in entries} == start_ids
-                        for entries in covered
+                        {card["card_id"] for card in entries} == start_ids for entries in covered
                     )
                     same_length = all(int(card.get("length", 1)) == length for card in found)
                     if same_cards_cover_every_period and same_length:
@@ -214,11 +211,7 @@ def _card_label(view: dict[str, Any], card: dict[str, Any], view_kind: str, item
 
 def _group_name(view: dict[str, Any], audiences: list[dict[str, Any]], class_id: int) -> str | None:
     audience = next(
-        (
-            one
-            for one in audiences
-            if one.get("class_id") == class_id and one.get("group_id")
-        ),
+        (one for one in audiences if one.get("class_id") == class_id and one.get("group_id")),
         None,
     )
     if not audience:

@@ -101,9 +101,7 @@ def test_an_explain_job_can_be_queued(
     assert job.params["constraint_settings"] is not None
 
 
-def test_a_repair_job_is_still_refused(
-    client: TestClient, committee, sign_in
-) -> None:
+def test_a_repair_job_is_still_refused(client: TestClient, committee, sign_in) -> None:
     sign_in()
 
     response = client.post(
@@ -113,6 +111,7 @@ def test_a_repair_job_is_still_refused(
 
     assert response.status_code == 422, response.text
     assert "kind" in response.json()["error"]["fields"]
+
 
 def test_a_teacher_may_not_start_a_job(
     client: TestClient, make_account, make_teacher, sign_in
