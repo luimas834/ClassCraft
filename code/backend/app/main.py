@@ -7,11 +7,13 @@ from fastapi import FastAPI
 from app.config import settings
 from app.errors import install_error_handlers
 from app.routers import (
+    activity,
     auth,
     checks,
     classes,
     courses,
     dashboard,
+    exports,
     grid,
     health,
     imports,
@@ -19,6 +21,7 @@ from app.routers import (
     lessons,
     me,
     public,
+    repair,
     rooms,
     routines,
     rules,
@@ -43,6 +46,7 @@ install_error_handlers(app)
 
 app.include_router(health.router, prefix=API_PREFIX)
 app.include_router(auth.router, prefix=API_PREFIX)
+app.include_router(activity.router, prefix=API_PREFIX)
 app.include_router(users.router, prefix=API_PREFIX)
 app.include_router(teachers.router, prefix=API_PREFIX)
 app.include_router(rooms.groups_router, prefix=API_PREFIX)
@@ -58,6 +62,8 @@ app.include_router(jobs.router, prefix=API_PREFIX)
 app.include_router(rules.router, prefix=API_PREFIX)
 app.include_router(settings_routes.router, prefix=API_PREFIX)
 app.include_router(dashboard.router, prefix=API_PREFIX)
+app.include_router(exports.router, prefix=API_PREFIX)
 app.include_router(public.router, prefix=API_PREFIX)
+app.include_router(repair.router, prefix=API_PREFIX)
 app.include_router(imports.router, prefix=API_PREFIX)
 app.include_router(me.router, prefix=API_PREFIX)
