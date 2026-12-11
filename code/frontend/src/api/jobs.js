@@ -1,16 +1,8 @@
 // Background solver jobs: start one, watch it, stop it.
-//
-// A generation runs in the worker, so the browser learns how far it has got
-// by asking the job row once a second. That is what useActiveJob does, and it
-// is why the member can leave the Generate screen without losing the run.
-
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-
 import { api } from './client.js'
 
 const JOBS = 'jobs'
-
-// How often to ask while something is happening, and while nothing is.
 const WHILE_RUNNING = 1000
 const WHILE_IDLE = 10000
 
@@ -22,7 +14,9 @@ export function useActiveJob() {
     queryFn: () => api.get('/jobs/active'),
     refetchInterval: (query) => {
       const job = query.state.data
-      return job && RUNNING_STATUSES.includes(job.status) ? WHILE_RUNNING : WHILE_IDLE
+      return job && RUNNING_STATUSES.includes(job.status)
+        ? WHILE_RUNNING
+        : WHILE_IDLE
     },
   })
 }
@@ -34,8 +28,23 @@ export function useRecentJobs() {
   })
 }
 
+export function useJob(jobId) {
+  return useQuery({
+    queryKey: [JOBS, Number(jobId)],
+    queryFn: () => api.get(`/jobs/${jobId}`),
+    enabled: Boolean(jobId),
+    refetchInterval: (query) => {
+      const job = query.state.data
+      return job && RUNNING_STATUSES.includes(job.status)
+        ? WHILE_RUNNING
+        : false
+    },
+  })
+}
+
 export function useStartJob() {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: ({ timeLimitSeconds, usePreferences = true, baseVersionId = null }) =>
       api.post('/jobs', {
@@ -48,8 +57,23 @@ export function useStartJob() {
   })
 }
 
+export function useStartExplainJob() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ timeLimitSeconds, baseVersionId = null }) =>
+      api.post('/jobs', {
+        kind: 'explain',
+        time_limit_seconds: timeLimitSeconds,
+        base_version_id: baseVersionId,
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [JOBS] }),
+  })
+}
+
 export function useStopJob() {
   const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: ({ id, mode }) => api.post(`/jobs/${id}/stop`, { mode }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [JOBS] }),
